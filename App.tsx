@@ -10,19 +10,47 @@ import { MusicPlayer } from './components/MusicPlayer';
 import { LevelUpModal } from './components/LevelUpModal';
 import { WelcomeModal } from './components/WelcomeModal';
 import HelpModal from './components/HelpModal';
-import { Quote, Settings, GameMode, TestResult, WordDrill, WordPerformance, WordProficiency, Level, MistakeRecord } from './types';
+import { Quote, Settings, GameMode, TestResult, WordDrill, WordPerformance, WordProficiency, Level, MistakeRecord, Theme } from './types';
 import { fetchQuotes, getTotalQuotes } from './services/quoteService';
-import { getCurrentLevel, getNextLevel, getAverageWPM, LEVELS, TIER_COLOR_MAP } from './utils/gameLogic';
+import { getCurrentLevel, getNextLevel, getAverageWPM, calculateCoins, LEVELS, TIER_COLOR_MAP } from './utils/gameLogic';
 import { hydrateMistakeRecords, recordMistakeEntry } from './utils/mistakeEngine';
 import { soundEngine } from './utils/soundEngine';
-import { Loader2, Settings as SettingsIcon, Music, BookOpen, Eraser, Palette, Brain, Zap, Lock, RotateCcw, ShieldAlert, User, HelpCircle } from 'lucide-react';
+import { Loader2, Settings as SettingsIcon, Music, BookOpen, Eraser, Palette, Brain, Zap, Lock, RotateCcw, ShieldAlert, User, HelpCircle, Coins, ChevronDown } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { THEMES } from './data/themes';
+import { RadioStation } from './data/radioStations';
 
 const App: React.FC = () => {
   const [userName, setUserName] = useState<string>(() => localStorage.getItem('frogType_userName') || 'Froggy');
   const [joinDate, setJoinDate] = useState<string>(() => localStorage.getItem('frogType_joinDate') || new Date().toISOString());
   const [userXP, setUserXP] = useState<number>(() => parseInt(localStorage.getItem('frogXP') || '0', 10));
+  const [coins, setCoins] = useState<number>(() => {
+    const saved = localStorage.getItem('frogType_coins');
+    if (saved !== null) {
+      const parsed = parseInt(saved, 10);
+      return Number.isNaN(parsed) ? 0 : Math.max(0, parsed);
+    }
+    const existingXP = parseInt(localStorage.getItem('frogXP') || '0', 10);
+    return Number.isNaN(existingXP) ? 0 : Math.floor(existingXP * 2);
+  });
+  const [unlockedThemes, setUnlockedThemes] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('frogType_unlockedThemes');
+      const parsed = saved ? JSON.parse(saved) : ['CLASSIC', 'MATCHA'];
+      return Array.isArray(parsed) ? parsed : ['CLASSIC', 'MATCHA'];
+    } catch {
+      return ['CLASSIC', 'MATCHA'];
+    }
+  });
+  const [unlockedStations, setUnlockedStations] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('frogType_unlockedStations');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
   
   const [masteredQuotes, setMasteredQuotes] = useState<string[]>(() => {
     const saved = localStorage.getItem('frogType_masteredQuotes');
@@ -87,6 +115,7 @@ const App: React.FC = () => {
      } else if (prevLevelNameRef.current !== currentLevel.name) {
          // Level up!
          setLevelUpModalData({ newLevel: currentLevel, prev: prevLevelNameRef.current });
+         setCoins(prev => prev + 25);
          prevLevelNameRef.current = currentLevel.name;
      }
   }, [userXP]);
@@ -97,6 +126,9 @@ const App: React.FC = () => {
   };
 
   useEffect(() => { localStorage.setItem('frogXP', userXP.toString()); }, [userXP]);
+  useEffect(() => { localStorage.setItem('frogType_coins', coins.toString()); }, [coins]);
+  useEffect(() => { localStorage.setItem('frogType_unlockedThemes', JSON.stringify(unlockedThemes)); }, [unlockedThemes]);
+  useEffect(() => { localStorage.setItem('frogType_unlockedStations', JSON.stringify(unlockedStations)); }, [unlockedStations]);
   useEffect(() => { localStorage.setItem('frogType_masteredQuotes', JSON.stringify(masteredQuotes)); }, [masteredQuotes]);
   useEffect(() => { localStorage.setItem('frogType_pendingWordDrill', JSON.stringify(pendingWordDrill)); }, [pendingWordDrill]);
   useEffect(() => { localStorage.setItem('frogType_history', JSON.stringify(testHistory)); }, [testHistory]);
@@ -216,10 +248,29 @@ const App: React.FC = () => {
         return prev + xp;
     });
 
+    const coinsEarned = calculateCoins(xp, isPerfect);
+    setCoins(prev => prev + coinsEarned);
+
     setWpmHistory(prev => [...prev, wpm].slice(-10));
     setTestHistory(prev => [...prev, { id: Date.now(), date: new Date().toISOString(), wpm, xpEarned: xp, mode: gameMode, quoteText: currentQuote?.text || "", mistakes, retryCount }]);
     setCurrentQuote(null);
   };
+
+  const handleUnlockTheme = useCallback((theme: Theme): boolean => {
+    if (unlockedThemes.includes(theme.id)) return true;
+    if (coins < theme.coinCost) return false;
+    setCoins(prev => Math.max(0, prev - theme.coinCost));
+    setUnlockedThemes(prev => (prev.includes(theme.id) ? prev : [...prev, theme.id]));
+    return true;
+  }, [coins, unlockedThemes]);
+
+  const handleUnlockStation = useCallback((station: RadioStation): boolean => {
+    if (unlockedStations.includes(station.id)) return true;
+    if (coins < station.coinCost) return false;
+    setCoins(prev => Math.max(0, prev - station.coinCost));
+    setUnlockedStations(prev => (prev.includes(station.id) ? prev : [...prev, station.id]));
+    return true;
+  }, [coins, unlockedStations]);
 
   const handleDrillInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!pendingWordDrill) return;
@@ -292,6 +343,7 @@ const App: React.FC = () => {
           setMistakePool={setMistakePool}
           mistakeRecords={mistakeRecords}
           setMistakeRecords={setMistakeRecords}
+          onWordMastered={() => setCoins(prev => prev + 8)}
           onExit={() => setGameMode('QUOTES')}
         />;
       case 'QUOTES':
@@ -354,61 +406,116 @@ const App: React.FC = () => {
   return (
     <div className={`min-h-screen flex flex-col bg-transparent text-stone-800 font-sans selection:bg-frog-200 transition-colors duration-1000 ${isLocked ? 'bg-stone-100' : ''}`}>
       <div className={`sticky top-0 z-40 bg-stone-50/95 backdrop-blur-md border-b border-stone-200/70 transition-all ${isLocked ? 'opacity-40 grayscale pointer-events-none' : ''}`}>
-        <header className="px-6 py-3">
-          <div className="max-w-[1400px] mx-auto flex items-center justify-between">
-            <h1 className="text-xl font-black text-frog-500 tracking-tight flex items-center gap-2 select-none">
-              <span className="text-2xl drop-shadow-sm">🐸</span> Frog Type
-            </h1>
-            <div className="flex gap-4">
-               {/* Play Dropdown */}
-               <div className="relative group">
-                  <button className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-100 transition-all font-sans">
-                    <BookOpen className="w-4 h-4" /> Play
-                  </button>
-                  <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-stone-200 rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all flex flex-col p-1 z-50">
-                    <button onClick={() => setGameMode('QUOTES')} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold transition-all ${gameMode === 'QUOTES' ? 'bg-frog-50 text-frog-600' : 'text-stone-500 hover:bg-stone-50 hover:text-stone-700'}`}>
-                      <BookOpen className="w-4 h-4" /> Quotes Mod 
-                    </button>
-                    <button onClick={() => setGameMode('DRILL')} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold transition-all ${gameMode === 'DRILL' ? 'bg-frog-50 text-frog-600' : 'text-stone-500 hover:bg-stone-50 hover:text-stone-700'}`}>
-                      <Brain className="w-4 h-4" /> Drill Mistakes
-                    </button>
-                  </div>
-               </div>
-
-               <button onClick={() => setIsMusicOpen(true)} className={`flex items-center gap-1.5 px-4 py-2 transition-all rounded-xl text-sm font-bold ${isMusicOpen || settings.musicConfig.source !== 'NONE' ? 'text-frog-600 bg-frog-50 shadow-sm ring-1 ring-frog-100' : 'text-stone-600 hover:bg-stone-100 font-sans'}`} title="Music Player">
-                    <Music className="w-4 h-4" /> Music
+        <header className="px-4 sm:px-6 py-3">
+          <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setGameMode('QUOTES')}
+              className="text-xl font-black text-frog-500 tracking-tight flex items-center gap-2 select-none whitespace-nowrap shrink-0 rounded-xl px-1 py-0.5 focus:outline-none focus:ring-2 focus:ring-frog-400"
+              title="Back to Quotes Mode"
+            >
+              <span className="text-2xl drop-shadow-sm">🐸</span>
+              <span>Frog Type</span>
+            </button>
+            <nav aria-label="Primary" className="flex items-center gap-1 sm:gap-2">
+               <button
+                 type="button"
+                 onClick={() => setGameMode('DRILL')}
+                 className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 ${
+                   gameMode === 'DRILL'
+                     ? 'text-frog-700 bg-frog-50 shadow-sm ring-1 ring-frog-200'
+                     : 'text-stone-600 hover:bg-stone-100'
+                 }`}
+                 title="Practice Mistakes"
+               >
+                 <Brain className="w-4 h-4" />
+                 <span>Mistakes</span>
+                 {mistakePool.length > 0 && (
+                   <span className={`font-mono tabular-nums text-xs font-extrabold ${gameMode === 'DRILL' ? 'text-frog-700' : 'text-red-500'}`}>
+                     {mistakePool.length}
+                   </span>
+                 )}
                </button>
 
-               {/* Help Button */}
-               <button onClick={() => setIsHelpOpen(true)} className="flex items-center gap-1.5 px-4 py-2 transition-all rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-100 font-sans" title="How to play">
-                    <HelpCircle className="w-4 h-4" /> Help
+               <button
+                 type="button"
+                 onClick={() => setIsMusicOpen(true)}
+                 className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 transition-all rounded-xl text-sm font-bold whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 ${
+                   isMusicOpen || settings.musicConfig.source !== 'NONE'
+                     ? 'text-frog-700 bg-frog-50 shadow-sm ring-1 ring-frog-200'
+                     : 'text-stone-600 hover:bg-stone-100'
+                 }`}
+                 title="Music Player"
+               >
+                 <Music className="w-4 h-4" />
+                 <span>Music</span>
                </button>
 
-               {/* Profile & Tools Dropdown */}
+               <button
+                 type="button"
+                 onClick={() => setIsThemeOpen(true)}
+                 className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 transition-all rounded-xl text-sm font-bold whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 ${
+                   isThemeOpen
+                     ? 'text-frog-700 bg-frog-50 shadow-sm ring-1 ring-frog-200'
+                     : 'text-stone-600 hover:bg-stone-100'
+                 }`}
+                 title="Themes"
+               >
+                 <Palette className="w-4 h-4" />
+                 <span>Themes</span>
+               </button>
+
+               {/* More Dropdown */}
                <div className="relative group">
-                  <button className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-100 transition-all font-sans">
-                    <User className="w-4 h-4" /> Profile
+                  <button
+                    type="button"
+                    className="flex items-center gap-1 px-3 sm:px-4 py-2 rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-100 transition-all whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400"
+                    aria-haspopup="menu"
+                  >
+                    <span>More</span>
+                    <ChevronDown className="w-4 h-4 opacity-70" />
                   </button>
                   <div className="absolute top-full right-0 mt-1 w-48 bg-white border border-stone-200 rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all flex flex-col p-1 z-50">
-                    <button onClick={() => setIsStatsOpen(true)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-500 hover:bg-stone-50 hover:text-stone-700 transition-all">
+                    <button
+                      type="button"
+                      onClick={() => setGameMode('QUOTES')}
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-frog-400 ${
+                        gameMode === 'QUOTES' ? 'bg-frog-50 text-frog-700' : 'text-stone-600 hover:bg-stone-50 hover:text-stone-800'
+                      }`}
+                    >
+                      <BookOpen className="w-4 h-4" /> Quotes Mode
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsStatsOpen(true)}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-600 hover:bg-stone-50 hover:text-stone-800 transition-all focus:outline-none focus:ring-2 focus:ring-frog-400"
+                    >
                       <User className="w-4 h-4" /> User Stats
                     </button>
-                    <button onClick={() => setIsThemeOpen(true)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-500 hover:bg-stone-50 hover:text-stone-700 transition-all">
-                      <Palette className="w-4 h-4" /> Themes
+                    <button
+                      type="button"
+                      onClick={() => setIsHelpOpen(true)}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-600 hover:bg-stone-50 hover:text-stone-800 transition-all focus:outline-none focus:ring-2 focus:ring-frog-400"
+                    >
+                      <HelpCircle className="w-4 h-4" /> Help
                     </button>
                     <div className="h-px bg-stone-100 w-full my-1"></div>
-                    <button onClick={() => setIsSettingsOpen(true)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-500 hover:bg-stone-50 hover:text-stone-700 transition-all">
+                    <button
+                      type="button"
+                      onClick={() => setIsSettingsOpen(true)}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-600 hover:bg-stone-50 hover:text-stone-800 transition-all focus:outline-none focus:ring-2 focus:ring-frog-400"
+                    >
                       <SettingsIcon className="w-4 h-4" /> Settings
                     </button>
                   </div>
                </div>
-            </div>
+            </nav>
           </div>
         </header>
 
         {/* Top Evolution Progress & Level-Up Tips Strip */}
-        <div className="border-t border-stone-200/50 px-6 py-2">
-          <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-6">
+        <div className="border-t border-stone-200/50 px-4 sm:px-6 py-2">
+          <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-4 sm:gap-6">
             <div className="flex-1 min-w-0">
               <ProgressBar
                 xp={userXP}
@@ -417,14 +524,21 @@ const App: React.FC = () => {
                 onDrillClick={() => setGameMode('DRILL')}
               />
             </div>
-            <div className="hidden sm:flex items-center gap-6 shrink-0 border-l border-stone-200/70 pl-6">
+            <div className="flex items-center gap-4 sm:gap-6 shrink-0 border-l border-stone-200/70 pl-4 sm:pl-6">
               <div className="flex flex-col leading-tight">
+                <span className="text-[10px] font-semibold text-stone-400">Coins</span>
+                <span className="font-mono tabular-nums font-bold text-sm text-amber-600 flex items-center gap-1">
+                  <Coins className="w-3.5 h-3.5 text-amber-500" />
+                  {coins}
+                </span>
+              </div>
+              <div className="hidden sm:flex flex-col leading-tight">
                 <span className="text-[10px] font-semibold text-stone-400">Mastered</span>
                 <span className="font-mono tabular-nums font-bold text-sm text-frog-600">
                   {masteredQuotes.length} / {getTotalQuotes()}
                 </span>
               </div>
-              <div className="flex flex-col leading-tight">
+              <div className="hidden sm:flex flex-col leading-tight">
                 <span className="text-[10px] font-semibold text-stone-400">Streak</span>
                 <span className="font-mono tabular-nums font-bold text-sm text-orange-600">
                   {streak}
@@ -458,10 +572,29 @@ const App: React.FC = () => {
       </main>
 
       <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} settings={settings} setSettings={setSettings} />
-      <ThemeModal isOpen={isThemeOpen} onClose={() => setIsThemeOpen(false)} currentThemeId={settings.themeId} setThemeId={(id) => setSettings({ ...settings, themeId: id })} currentLevel={getCurrentLevel(userXP)} allLevels={LEVELS} />
+      <ThemeModal
+        isOpen={isThemeOpen}
+        onClose={() => setIsThemeOpen(false)}
+        currentThemeId={settings.themeId}
+        setThemeId={(id) => setSettings({ ...settings, themeId: id })}
+        currentLevel={getCurrentLevel(userXP)}
+        allLevels={LEVELS}
+        coins={coins}
+        unlockedThemes={unlockedThemes}
+        onUnlockTheme={handleUnlockTheme}
+      />
       <StatsModal isOpen={isStatsOpen} onClose={() => setIsStatsOpen(false)} avgWpm={avgWpmVal} history={testHistory} onPractice={() => {}} totalTime={0} joinDate={joinDate} streak={streak} userName={userName} setUserName={setUserName} completedTestsCount={testHistory.length} userXP={userXP} />
       <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} currentLevel={getCurrentLevel(userXP)} completedTestsCount={testHistory.length} />
-      <MusicPlayer isOpen={isMusicOpen} onClose={() => setIsMusicOpen(false)} settings={settings} setSettings={setSettings} userXP={userXP} />
+      <MusicPlayer
+        isOpen={isMusicOpen}
+        onClose={() => setIsMusicOpen(false)}
+        settings={settings}
+        setSettings={setSettings}
+        userXP={userXP}
+        coins={coins}
+        unlockedStations={unlockedStations}
+        onUnlockStation={handleUnlockStation}
+      />
       <WelcomeModal isOpen={isWelcomeOpen} onClose={handleCloseWelcome} />
       {levelUpModalData && (
           <LevelUpModal 

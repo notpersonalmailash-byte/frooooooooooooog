@@ -3,7 +3,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MusicConfig, MusicSource, Settings } from '../types';
 import { getCurrentLevel, LEVELS } from '../utils/gameLogic';
 import { RADIO_STATIONS, RadioStation } from '../data/radioStations';
-import { X, Music, Disc, Youtube, Radio, Sparkles, Wind, Waves, Guitar, Drum, Rocket, Volume2, Power, AudioWaveform, Lock, CloudRain, Trees } from 'lucide-react';
+import { X, Music, Disc, Youtube, Radio, Sparkles, Wind, Waves, Guitar, Drum, Rocket, Volume2, Power, AudioWaveform, Lock, CloudRain, Trees, Coins } from 'lucide-react';
+import { soundEngine } from '../utils/soundEngine';
 
 interface MusicPlayerProps {
   isOpen: boolean;
@@ -11,6 +12,9 @@ interface MusicPlayerProps {
   settings: Settings;
   setSettings: (s: Settings) => void;
   userXP: number;
+  coins: number;
+  unlockedStations: string[];
+  onUnlockStation: (station: RadioStation) => boolean;
 }
 
 const TIER_ORDER = ['Egg', 'Tadpole', 'Polliwog', 'Froglet', 'Hopper', 'Tree Frog', 'Bullfrog', 'Frog Sage'];
@@ -28,8 +32,18 @@ const BACKGROUND_PRESETS = [
     { id: 'DRUMS_HARDCORE', name: 'Hardcore Breakbeat', icon: <Drum className="w-4 h-4 text-red-600" /> },
 ];
 
-export const MusicPlayer: React.FC<MusicPlayerProps> = ({ isOpen, onClose, settings, setSettings, userXP }) => {
+export const MusicPlayer: React.FC<MusicPlayerProps> = ({
+  isOpen,
+  onClose,
+  settings,
+  setSettings,
+  userXP,
+  coins,
+  unlockedStations,
+  onUnlockStation,
+}) => {
   const [activeTab, setActiveTab] = useState<'BACKGROUND' | 'RADIO'>('BACKGROUND');
+  const [notice, setNotice] = useState<string | null>(null);
   const { musicConfig } = settings;
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -73,6 +87,7 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({ isOpen, onClose, setti
   };
 
   const isStationLocked = (preset: RadioStation) => {
+    if (unlockedStations.includes(preset.id)) return false;
     if (preset.minLevelName) {
       const requiredLevel = LEVELS.find((l) => l.name === preset.minLevelName);
       if (requiredLevel) {
@@ -81,6 +96,26 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({ isOpen, onClose, setti
     }
     const requiredIndex = TIER_ORDER.indexOf(preset.tier);
     return currentTierIndex < requiredIndex;
+  };
+
+  const handleStationClick = (preset: RadioStation, locked: boolean) => {
+    setNotice(null);
+    if (!locked) {
+      handlePlay(preset.type, preset.id);
+      return;
+    }
+    if (coins >= preset.coinCost) {
+      const ok = onUnlockStation(preset);
+      if (ok) {
+        soundEngine.playSuccess();
+        handlePlay(preset.type, preset.id);
+        setNotice(`Unlocked "${preset.name}" for ${preset.coinCost} coins!`);
+      }
+    } else {
+      soundEngine.playError();
+      const needed = preset.coinCost - coins;
+      setNotice(`Need ${needed} more coin${needed === 1 ? '' : 's'} for "${preset.name}".`);
+    }
   };
 
   // The actual player render (Persists even when UI is closed)
@@ -179,15 +214,27 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({ isOpen, onClose, setti
       <div ref={containerRef} className="bg-white rounded-2xl shadow-2xl shadow-stone-300/50 w-80 max-w-[calc(100vw-3rem)] border border-stone-100 overflow-hidden flex flex-col">
         
         {/* Header */}
-        <div className="flex items-center justify-between p-3 bg-white border-b border-stone-100">
+        <div className="flex items-center justify-between gap-2 p-3 bg-white border-b border-stone-100">
            <div className="flex items-center gap-2 text-stone-700 font-bold">
              <Radio className="w-4 h-4 text-frog-green" />
              <span className="text-sm">Background Audio</span>
            </div>
-           <button onClick={onClose} className="text-stone-400 hover:text-stone-600">
-             <X className="w-4 h-4" />
-           </button>
+           <div className="flex items-center gap-2.5 shrink-0">
+             <span className="flex items-center gap-1 text-xs font-mono tabular-nums font-bold text-amber-600">
+               <Coins className="w-3.5 h-3.5 text-amber-500" />
+               {coins.toLocaleString()}
+             </span>
+             <button onClick={onClose} className="text-stone-400 hover:text-stone-600">
+               <X className="w-4 h-4" />
+             </button>
+           </div>
         </div>
+
+        {notice && (
+          <div className="px-3 py-1.5 text-[11px] font-semibold bg-amber-50 text-amber-800 border-b border-amber-100">
+            {notice}
+          </div>
+        )}
 
         {/* Content */}
         <div className="p-3 bg-stone-50/50">
@@ -294,33 +341,40 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({ isOpen, onClose, setti
 
              {activeTab === 'RADIO' && RADIO_STATIONS.map((preset) => {
                const locked = isStationLocked(preset);
+               const canAfford = coins >= preset.coinCost;
                
                return (
                  <button
                    key={preset.id}
-                   onClick={() => !locked && handlePlay(preset.type, preset.id)}
-                   disabled={locked}
+                   type="button"
+                   onClick={() => handleStationClick(preset, locked)}
                    className={`w-full text-left px-3 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-between group
                      ${locked
-                       ? 'bg-stone-50 text-stone-400 opacity-60 cursor-not-allowed border border-transparent'
+                       ? canAfford
+                         ? 'bg-amber-50/70 text-stone-700 hover:bg-amber-50 border border-amber-200'
+                         : 'bg-stone-50 text-stone-400 opacity-80 border border-transparent hover:border-stone-200'
                        : musicConfig.source === preset.type && musicConfig.presetId === preset.id 
                          ? 'bg-green-50 text-frog-green border border-green-100' 
                          : 'bg-white hover:bg-stone-50 text-stone-600 border border-transparent hover:border-stone-200'
                      }`}
                  >
-                   <div className="flex items-center gap-2">
-                      {locked ? <Lock className="w-3.5 h-3.5 opacity-50" /> : (
-                         preset.type === 'YOUTUBE' ? <Youtube className="w-3.5 h-3.5 text-red-500 opacity-80" /> : 
-                         preset.type === 'SUNO' ? <AudioWaveform className="w-3.5 h-3.5 text-stone-800 opacity-80" /> :
-                         <Disc className="w-3.5 h-3.5 text-frog-green opacity-80" />
+                   <div className="flex items-center gap-2 min-w-0">
+                      {locked ? <Lock className={`w-3.5 h-3.5 shrink-0 ${canAfford ? 'text-amber-600' : 'opacity-50'}`} /> : (
+                         preset.type === 'YOUTUBE' ? <Youtube className="w-3.5 h-3.5 text-red-500 opacity-80 shrink-0" /> : 
+                         preset.type === 'SUNO' ? <AudioWaveform className="w-3.5 h-3.5 text-stone-800 opacity-80 shrink-0" /> :
+                         <Disc className="w-3.5 h-3.5 text-frog-green opacity-80 shrink-0" />
                       )}
-                      <div className="flex flex-col">
+                      <div className="flex flex-col min-w-0">
                         <span className="truncate">{preset.name}</span>
-                        {locked && <span className="text-[9px] text-stone-400 font-normal uppercase tracking-wide">Unlocks at {preset.tier}</span>}
+                        {locked && (
+                          <span className="text-[10px] text-stone-500 font-normal tabular-nums flex items-center gap-1">
+                            {preset.coinCost} coins · or {preset.minLevelName || preset.tier}
+                          </span>
+                        )}
                       </div>
                    </div>
                    {!locked && musicConfig.source === preset.type && musicConfig.presetId === preset.id && (
-                     <div className="flex space-x-[2px] items-end h-3">
+                     <div className="flex space-x-[2px] items-end h-3 shrink-0">
                        <div className="w-[2px] bg-frog-green h-1 animate-[bounce_1s_infinite]" />
                        <div className="w-[2px] bg-frog-green h-2 animate-[bounce_1.2s_infinite]" />
                        <div className="w-[2px] bg-frog-green h-3 animate-[bounce_0.8s_infinite]" />

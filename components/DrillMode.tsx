@@ -33,6 +33,7 @@ interface DrillModeProps {
   mistakeRecords: Record<string, MistakeRecord>;
   setMistakeRecords: React.Dispatch<React.SetStateAction<Record<string, MistakeRecord>>>;
   onExit: () => void;
+  onWordMastered?: (word: string) => void;
 }
 
 const STAGE_SHORT_LABELS: Record<'ISOLATE' | 'NEIGHBORS' | 'CONTEXT', string> = {
@@ -92,6 +93,7 @@ const DrillMode: React.FC<DrillModeProps> = ({
   mistakeRecords,
   setMistakeRecords,
   onExit,
+  onWordMastered,
 }) => {
   const [card, setCard] = useState<DrillCard | null>(null);
   const [input, setInput] = useState('');
@@ -238,6 +240,7 @@ const DrillMode: React.FC<DrillModeProps> = ({
         setLastClearedWord(completedCard.targetWord);
         nextPool = mistakePool.filter((w) => w !== completedCard.targetWord);
         setMistakePool(nextPool);
+        onWordMastered?.(completedCard.targetWord);
       } else {
         setLastClearedWord(null);
       }
@@ -261,7 +264,7 @@ const DrillMode: React.FC<DrillModeProps> = ({
         }
       }, 220);
     },
-    [mistakeRecords, mistakePool, reviewModeActive, setMistakeRecords, setMistakePool, loadNextCard]
+    [mistakeRecords, mistakePool, reviewModeActive, setMistakeRecords, setMistakePool, loadNextCard, onWordMastered]
   );
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {

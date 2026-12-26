@@ -74,6 +74,7 @@ export interface Theme {
   name: string;
   description: string;
   minTier: string; 
+  coinCost: number;
   colors: {
     frog: Record<number, string>; 
     stone: Record<number, string>; 

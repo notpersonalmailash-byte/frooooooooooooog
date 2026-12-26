@@ -87,6 +87,10 @@ export const calculateXP = (wpm: number, length: number, streak: number = 0, isP
   return Math.min(xp, 15);
 };
 
+export const calculateCoins = (xp: number, isPerfect: boolean = false): number => {
+  return Math.max(2, xp * 2 + (isPerfect ? 5 : 0));
+};
+
 export const getAverageWPM = (history: number[]): number => {
   if (history.length === 0) return 0;
   const sum = history.reduce((a, b) => a + b, 0);

@@ -8,6 +8,7 @@ export const THEMES: Theme[] = [
     name: 'Classic Pond',
     description: 'The signature look. Fresh, clean, and optimistic.',
     minTier: 'Egg',
+    coinCost: 0,
     colors: {
       background: '#f8faf9', 
       frog: { 
@@ -25,6 +26,7 @@ export const THEMES: Theme[] = [
     name: 'Matcha Cream',
     description: 'Soothing cream and soft herbal greens.',
     minTier: 'Egg',
+    coinCost: 0,
     colors: {
       background: '#fdfcf0', 
       frog: { 
@@ -44,6 +46,7 @@ export const THEMES: Theme[] = [
     name: 'Glacial Morning',
     description: 'Crisp blue tones from the frozen north.',
     minTier: 'Tadpole',
+    coinCost: 30,
     colors: {
       background: '#f0f9ff', 
       frog: { 
@@ -61,6 +64,7 @@ export const THEMES: Theme[] = [
     name: 'Warm Espresso',
     description: 'Rich coffee browns for late night focus.',
     minTier: 'Tadpole',
+    coinCost: 30,
     colors: {
       background: '#faf7f5', 
       frog: { 
@@ -80,6 +84,7 @@ export const THEMES: Theme[] = [
     name: 'Petal Drift',
     description: 'Calm purple fields and soft shadows.',
     minTier: 'Polliwog',
+    coinCost: 50,
     colors: {
       background: '#fafaff', 
       frog: { 
@@ -99,6 +104,7 @@ export const THEMES: Theme[] = [
     name: 'Sakura Petal',
     description: 'Spring blossoms and warm pink skies.',
     minTier: 'Froglet',
+    coinCost: 75,
     colors: {
       background: '#fffcfc', 
       frog: { 
@@ -118,6 +124,7 @@ export const THEMES: Theme[] = [
     name: 'Ocean Breeze',
     description: 'Fresh teal waters and bright sunlit sands.',
     minTier: 'Hopper',
+    coinCost: 100,
     colors: {
       background: '#f0fdfa', 
       frog: { 
@@ -137,6 +144,7 @@ export const THEMES: Theme[] = [
     name: 'Golden Sunset',
     description: 'Warm evening light with fiery orange streaks.',
     minTier: 'Tree Frog',
+    coinCost: 140,
     colors: {
       background: '#fffbeb', 
       frog: { 
@@ -156,6 +164,7 @@ export const THEMES: Theme[] = [
     name: 'Crisp Mint',
     description: 'Extremely clean white backgrounds with piercing mint greens.',
     minTier: 'Bullfrog',
+    coinCost: 180,
     colors: {
       background: '#ffffff', 
       frog: { 
@@ -175,6 +184,7 @@ export const THEMES: Theme[] = [
     name: 'Ink & Parchment',
     description: 'The requested Black & White masterpiece. Sharp and timeless.',
     minTier: 'Frog Sage',
+    coinCost: 250,
     colors: {
       background: '#ffffff', 
       frog: { 
@@ -192,6 +202,7 @@ export const THEMES: Theme[] = [
     name: 'Morning Dawn',
     description: 'A beautiful bright sunrise to start the typing journey anew.',
     minTier: 'Frog Sage',
+    coinCost: 250,
     colors: {
       background: '#fdf4ff', 
       frog: { 

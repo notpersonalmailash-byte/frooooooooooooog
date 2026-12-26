@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react';
 import { Quote, GameStatus, Settings, GameMode, WordPerformance } from '../types';
-import { calculateXP } from '../utils/gameLogic';
+import { calculateXP, calculateCoins } from '../utils/gameLogic';
 import { soundEngine } from '../utils/soundEngine';
 import { Play, RotateCcw, Award, Flame, Ghost, EyeOff, Sparkles, ArrowUp, Lock, XCircle, AlertTriangle, ArrowRight, Eraser, Skull, FileText } from 'lucide-react';
 
@@ -647,6 +647,10 @@ const TypingArea: React.FC<TypingAreaProps> = ({
                    <div className="flex flex-col items-center">
                       <span className="text-[10px] uppercase font-bold text-stone-400 tracking-widest mb-1">XP Earned</span>
                       <span className="font-mono font-bold text-2xl text-frog-500">+{calculateXP(wpm, quote.text.length, streak, retryCount === 0 && sessionMistakes === 0, settings.readAheadLevel) * (gameMode === 'HARDCORE' ? 5 : 1)}</span>
+                   </div>
+                   <div className="flex flex-col items-center">
+                      <span className="text-[10px] uppercase font-bold text-stone-400 tracking-widest mb-1">Coins</span>
+                      <span className="font-mono font-bold text-2xl text-amber-500">+{calculateCoins(calculateXP(wpm, quote.text.length, streak, retryCount === 0 && sessionMistakes === 0, settings.readAheadLevel), retryCount === 0 && sessionMistakes === 0)}</span>
                    </div>
                 </div>
                 <button ref={nextButtonRef} onClick={handleNext} className="flex items-center gap-2 px-8 py-3 rounded-full transition shadow-lg font-bold text-sm tracking-wide uppercase transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 w-full justify-center bg-frog-500 text-white hover:opacity-90 shadow-frog-200/50 focus:ring-frog-500">
