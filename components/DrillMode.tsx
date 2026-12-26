@@ -106,6 +106,8 @@ const DrillMode: React.FC<DrillModeProps> = ({
   const lastPromptRef = useRef<string | null>(null);
   const advanceTimerRef = useRef<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const returnButtonRef = useRef<HTMLButtonElement>(null);
+  const reviewButtonRef = useRef<HTMLButtonElement>(null);
 
   // Ensure every word in mistakePool has a hydrated MistakeRecord
   useEffect(() => {
@@ -176,6 +178,44 @@ const DrillMode: React.FC<DrillModeProps> = ({
       if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
     };
   }, []);
+
+  const isCompletionScreen = mistakePool.length === 0 && !reviewModeActive;
+
+  // Focus Return to Quotes automatically when entering the completion screen
+  useEffect(() => {
+    if (!isCompletionScreen) return;
+    const focusTimer = window.setTimeout(() => {
+      returnButtonRef.current?.focus();
+    }, 0);
+
+    const handleCompletionKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        const returnBtn = returnButtonRef.current;
+        const reviewBtn = reviewButtonRef.current;
+        if (!returnBtn) return;
+
+        const active = document.activeElement;
+        const onCompletionControl =
+          active === returnBtn || active === reviewBtn;
+        const onBody = !active || active === document.body;
+
+        if (!onCompletionControl && !onBody) return;
+
+        e.preventDefault();
+        if (reviewBtn && active === returnBtn) {
+          reviewBtn.focus();
+        } else {
+          returnBtn.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleCompletionKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleCompletionKeyDown);
+    };
+  }, [isCompletionScreen]);
 
   const completeCardCleanly = useCallback(
     (completedCard: DrillCard) => {
@@ -304,7 +344,7 @@ const DrillMode: React.FC<DrillModeProps> = ({
   );
 
   // Empty state when all evolution-blocking mistakes are cleared and not actively reviewing
-  if (mistakePool.length === 0 && !reviewModeActive) {
+  if (isCompletionScreen) {
     return (
       <div className="w-full max-w-xl mx-auto pb-24">
         <div className="bg-white rounded-3xl border border-stone-200 shadow-sm p-8 text-center">
@@ -345,22 +385,28 @@ const DrillMode: React.FC<DrillModeProps> = ({
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             {dueReviews.length > 0 && (
               <button
+                ref={reviewButtonRef}
+                type="button"
                 onClick={() => {
                   setReviewModeActive(true);
                   loadNextCard(dueReviews.map((r) => r.word), mistakeRecords, true);
                 }}
-                className="px-5 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-sm rounded-xl transition-colors whitespace-nowrap shrink-0"
+                className="px-5 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-sm rounded-xl transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-stone-400 focus:ring-offset-2"
               >
                 Practice due reviews ({dueReviews.length})
               </button>
             )}
             <button
+              ref={returnButtonRef}
+              type="button"
+              autoFocus
               onClick={onExit}
-              className="px-6 py-2.5 bg-frog-500 hover:bg-frog-600 text-white font-semibold text-sm rounded-xl transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
+              className="px-6 py-2.5 bg-frog-500 hover:bg-frog-600 text-white font-semibold text-sm rounded-xl transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-600 focus:ring-offset-2"
             >
               Return to Quotes <ArrowRight className="w-4 h-4" />
             </button>
           </div>
+          <p className="text-[11px] text-stone-400 mt-3">Press Enter or Space to return to Quotes</p>
         </div>
       </div>
     );
