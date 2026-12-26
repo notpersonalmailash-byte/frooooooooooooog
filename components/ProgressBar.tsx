@@ -68,7 +68,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({ xp, avgWpm, mistakeCount, rem
                  
                  // Use static tier-based color if not at the current level, 
                  // but ensure the current progress is themed
-                 let bgStyle = { backgroundColor: `var(--stone-${idx * 100 + 100})` };
+                 let bgStyle = { backgroundColor: 'var(--stone-400)' };
                  if (isPassed || isCurrent) {
                     bgStyle = { backgroundColor: 'var(--frog-400)' };
                  }

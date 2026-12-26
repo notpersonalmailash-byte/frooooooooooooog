@@ -10,9 +10,10 @@ import { MusicPlayer } from './components/MusicPlayer';
 import { LevelUpModal } from './components/LevelUpModal';
 import { WelcomeModal } from './components/WelcomeModal';
 import HelpModal from './components/HelpModal';
-import { Quote, Settings, GameMode, TestResult, WordDrill, WordPerformance, WordProficiency, Level } from './types';
+import { Quote, Settings, GameMode, TestResult, WordDrill, WordPerformance, WordProficiency, Level, MistakeRecord } from './types';
 import { fetchQuotes, getTotalQuotes } from './services/quoteService';
-import { getCurrentLevel, getNextLevel, getAverageWPM, LEVELS } from './utils/gameLogic';
+import { getCurrentLevel, getNextLevel, getAverageWPM, LEVELS, TIER_COLOR_MAP } from './utils/gameLogic';
+import { hydrateMistakeRecords, recordMistakeEntry } from './utils/mistakeEngine';
 import { soundEngine } from './utils/soundEngine';
 import { Loader2, Settings as SettingsIcon, Music, BookOpen, Eraser, Palette, Brain, Zap, Lock, RotateCcw, ShieldAlert, User, HelpCircle } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -37,6 +38,12 @@ const App: React.FC = () => {
   const [wpmHistory, setWpmHistory] = useState<number[]>(() => JSON.parse(localStorage.getItem('frogType_wpmHistory') || '[]'));
   const [testHistory, setTestHistory] = useState<TestResult[]>(() => JSON.parse(localStorage.getItem('frogType_history') || '[]'));
   const [mistakePool, setMistakePool] = useState<string[]>(() => JSON.parse(localStorage.getItem('frogType_mistakes') || '[]'));
+  const [mistakeRecords, setMistakeRecords] = useState<Record<string, MistakeRecord>>(() => {
+    const saved = localStorage.getItem('frogType_mistakeRecords');
+    const parsed: Record<string, MistakeRecord> = saved ? JSON.parse(saved) : {};
+    const savedPool: string[] = JSON.parse(localStorage.getItem('frogType_mistakes') || '[]');
+    return hydrateMistakeRecords(savedPool, parsed);
+  });
   const [gameMode, setGameMode] = useState<GameMode>(() => (localStorage.getItem('frogType_gameMode') as GameMode) || 'QUOTES');
   
   // Word Proficiency State
@@ -95,6 +102,7 @@ const App: React.FC = () => {
   useEffect(() => { localStorage.setItem('frogType_history', JSON.stringify(testHistory)); }, [testHistory]);
   useEffect(() => { localStorage.setItem('frogType_settings', JSON.stringify(settings)); }, [settings]);
   useEffect(() => { localStorage.setItem('frogType_mistakes', JSON.stringify(mistakePool)); }, [mistakePool]);
+  useEffect(() => { localStorage.setItem('frogType_mistakeRecords', JSON.stringify(mistakeRecords)); }, [mistakeRecords]);
   useEffect(() => { localStorage.setItem('frogType_streak', streak.toString()); }, [streak]);
   useEffect(() => { localStorage.setItem('frogType_wpmHistory', JSON.stringify(wpmHistory)); }, [wpmHistory]);
   useEffect(() => { localStorage.setItem('frogType_gameMode', gameMode); }, [gameMode]);
@@ -109,12 +117,10 @@ const App: React.FC = () => {
 
     setWordProficiency(prev => {
         const current = prev[cleanWord] || { correct: 0, mistakes: 0 };
-        if (isCorrect) {
-            current.correct += 1;
-        } else {
-            current.mistakes += 1;
-        }
-        return { ...prev, [cleanWord]: current };
+        const updated = isCorrect
+          ? { ...current, correct: current.correct + 1 }
+          : { ...current, mistakes: current.mistakes + 1 };
+        return { ...prev, [cleanWord]: updated };
     });
   }, []);
 
@@ -165,7 +171,7 @@ const App: React.FC = () => {
     }
   }, [currentQuote, quotesQueue, pendingWordDrill, gameMode]);
 
-  const handleMistake = useCallback((word?: string) => {
+  const handleMistake = useCallback((word?: string, expectedChar?: string, typedChar?: string, charOffset?: number) => {
     if (word) {
         const cleanWord = word.toLowerCase().replace(/[^a-z]/g, '');
         if (cleanWord.length > 0) {
@@ -175,6 +181,7 @@ const App: React.FC = () => {
                 }
                 return prev;
             });
+            setMistakeRecords(prev => recordMistakeEntry(prev, cleanWord, expectedChar, typedChar, charOffset));
             // Only trigger strict pending drill if enabled in settings
             if (settings.strictDrillEnabled) {
                 setPendingWordDrill({ word: cleanWord, requiredCount: 15, currentCount: 0 });
@@ -257,6 +264,8 @@ const App: React.FC = () => {
         return <DrillMode
           mistakePool={mistakePool}
           setMistakePool={setMistakePool}
+          mistakeRecords={mistakeRecords}
+          setMistakeRecords={setMistakeRecords}
           onExit={() => setGameMode('QUOTES')}
         />;
       case 'QUOTES':
@@ -271,7 +280,7 @@ const App: React.FC = () => {
                         <div>
                             <h2 className="text-3xl font-black text-stone-800 mb-2">Evolution Blocked!</h2>
                             <p className="text-stone-500 text-sm">
-                                You have reached the max XP for <strong style={{color: `var(--${currentLvl.color}-600)`}}>{currentLvl.name}</strong>. Before you can evolve to <strong style={{color: `var(--${nextLvl?.color}-600)`}}>{nextLvl?.name}</strong>, you MUST clear your mistake pool!
+                                You have reached the max XP for <strong style={{color: TIER_COLOR_MAP[currentLvl.color] || '#57534e'}}>{currentLvl.name}</strong>. Before you can evolve to <strong style={{color: (nextLvl && TIER_COLOR_MAP[nextLvl.color]) || '#57534e'}}>{nextLvl?.name}</strong>, you MUST clear your mistake pool!
                             </p>
                         </div>
                         <button

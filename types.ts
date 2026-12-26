@@ -135,3 +135,19 @@ export interface WordProficiency {
   correct: number;
   mistakes: number;
 }
+
+export type MistakeLearningStage = 'ISOLATE' | 'NEIGHBORS' | 'CONTEXT' | 'MASTERED';
+
+export interface MistakeRecord {
+  word: string;
+  mistakeCount: number;
+  lastMistake: number;
+  slipPairs: Record<string, number>;
+  weakBigrams: Record<string, number>;
+  stage: MistakeLearningStage;
+  stageProgress: number;
+  reviewIntervalDays: number;
+  nextReviewAt: number;
+  totalCleanReps: number;
+}
+

@@ -9,7 +9,7 @@ interface TypingAreaProps {
   quote: Quote;
   onComplete: (xpEarned: number, wpm: number, mistakes: string[], retryCount: number) => void;
   onFail: () => void;
-  onMistake: (word?: string, expectedChar?: string, typedChar?: string) => void;
+  onMistake: (word?: string, expectedChar?: string, typedChar?: string, charOffset?: number) => void;
   onRequestNewQuote: () => void;
   onWordComplete?: (perf: WordPerformance) => void;
   streak: number;
@@ -400,7 +400,8 @@ const TypingArea: React.FC<TypingAreaProps> = ({
             });
         }
 
-        onMistake(cleanWord, expectedChar, typedChar);
+        const charOffset = expectedWord.slice(0, Math.max(0, mistakeIndex - wordStart)).replace(/[^a-zA-Z]/g, '').length;
+        onMistake(cleanWord, expectedChar, typedChar, charOffset);
         setSessionMistakes(prev => prev + 1);
         if (cleanWord && !sessionMistakeWords.includes(cleanWord)) {
             setSessionMistakeWords(prev => [...prev, cleanWord]);

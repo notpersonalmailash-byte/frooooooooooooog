@@ -1,6 +1,17 @@
 
 import { Level, ReadAheadLevel } from '../types';
 
+export const TIER_COLOR_MAP: Record<string, string> = {
+  stone: '#57534e',
+  lime: '#65a30d',
+  emerald: '#059669',
+  cyan: '#0891b2',
+  blue: '#2563eb',
+  violet: '#7c3aed',
+  orange: '#ea580c',
+  red: '#dc2626',
+};
+
 export const LEVELS: Level[] = [
   // 1. Egg (Stone/Grey) - Tutorial Phase
   { name: 'Egg III', tier: 'Egg', minXP: 0, color: 'stone', shade: '700', requiredWpm: 0 }, 

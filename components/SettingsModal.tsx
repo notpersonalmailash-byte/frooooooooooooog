@@ -1,6 +1,6 @@
 
 import React, { useRef } from 'react';
-import { Settings, MechanicalSoundPreset, ReadAheadLevel, TTSMode } from '../types';
+import { Settings, ReadAheadLevel, TTSMode } from '../types';
 import { X, Ghost, EyeOff, Volume2, Music, Download, Upload, Database, Keyboard, Eye, PlayCircle, AlertTriangle, CheckCircle2, Speech, ShieldAlert } from 'lucide-react';
 import { getCurrentLevel } from '../utils/gameLogic';
 

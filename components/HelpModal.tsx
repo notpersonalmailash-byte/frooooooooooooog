@@ -4,7 +4,7 @@ import {
   X, BookOpen, Crown, Gauge, AlertTriangle, ArrowRight
 } from 'lucide-react';
 import { Level } from '../types';
-import { LEVELS } from '../utils/gameLogic';
+import { LEVELS, TIER_COLOR_MAP } from '../utils/gameLogic';
 
 interface HelpModalProps {
   isOpen: boolean;
@@ -76,7 +76,7 @@ const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose, currentLevel }) 
                          return (
                              <div key={tierName} className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex items-center gap-6">
                                 <div className="flex-1">
-                                    <h4 className="font-black text-lg" style={{ color: `var(--${baseLevel.color}-600)` }}>{tierName}</h4>
+                                    <h4 className="font-black text-lg" style={{ color: TIER_COLOR_MAP[baseLevel.color] || '#57534e' }}>{tierName}</h4>
                                     <div className="flex flex-wrap gap-2 mt-2">
                                         {levels.map(l => (
                                             <div key={l.name} className={`px-2 py-1 rounded bg-stone-100 text-stone-600 text-xs font-bold border border-stone-200 flex items-center gap-1 ${currentLevel.name === l.name ? 'ring-2 ring-frog-green bg-green-50' : ''}`}>
