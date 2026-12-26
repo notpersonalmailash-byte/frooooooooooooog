@@ -1,7 +1,7 @@
 
 import React, { useRef } from 'react';
-import { Settings, ReadAheadLevel, TTSMode } from '../types';
-import { X, Ghost, EyeOff, Volume2, Music, Download, Upload, Database, Keyboard, Eye, PlayCircle, AlertTriangle, CheckCircle2, Speech, ShieldAlert } from 'lucide-react';
+import { Settings, ReadAheadLevel } from '../types';
+import { X, Ghost, EyeOff, Volume2, Music, Download, Upload, Database, Keyboard, Eye, PlayCircle, AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { getCurrentLevel } from '../utils/gameLogic';
 
 interface SettingsModalProps {
@@ -21,7 +21,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, settings
   const toggleSfx = () => setSettings({ ...settings, sfxEnabled: !settings.sfxEnabled });
   const toggleAutoStart = () => setSettings({ ...settings, autoStartMusic: !settings.autoStartMusic });
   const toggleStrictDrill = () => setSettings({ ...settings, strictDrillEnabled: !settings.strictDrillEnabled });
-  const setTTSMode = (mode: TTSMode) => setSettings({ ...settings, ttsMode: mode });
   
   const handleExport = () => {
     const backupData: Record<string, string> = {};
@@ -231,53 +230,6 @@ Are you sure you want to restore?
                <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all ${settings.strictDrillEnabled ? 'left-5' : 'left-1'}`} />
             </div>
           </button>
-
-          {/* Text-to-Speech Selector (Orange) */}
-          <div className={`rounded-xl border transition-all overflow-hidden ${settings.ttsMode !== 'OFF' ? 'bg-orange-50 border-orange-200' : 'bg-stone-50 border-transparent hover:bg-stone-100'}`}>
-              <div className="p-3">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className={`p-2 rounded-lg ${settings.ttsMode !== 'OFF' ? 'bg-orange-100 text-orange-600' : 'bg-stone-200 text-stone-500'}`}>
-                    <Speech className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-sm text-stone-700">Read Aloud Mode</div>
-                    <div className="text-[10px] text-stone-400">Speak words while typing</div>
-                  </div>
-                </div>
-                
-                <div className="grid grid-cols-3 gap-1 p-1 bg-stone-200/50 rounded-lg">
-                    {(['OFF', 'QUOTE', 'WORD', 'FLOW', 'NEXT', 'SCOUT'] as TTSMode[]).map(mode => {
-                        const labels = { 
-                            OFF: 'Off', 
-                            QUOTE: 'Full Quote', 
-                            WORD: 'Current', 
-                            FLOW: 'Flow',
-                            NEXT: 'Next',
-                            SCOUT: 'Scout (+2)'
-                        };
-                        const isActive = settings.ttsMode === mode;
-                        
-                        let activeClass = 'bg-white text-stone-700 shadow-sm';
-                        // Orange theme for TTS active states
-                        if (isActive && mode !== 'OFF') activeClass = 'bg-orange-500 text-white shadow-sm';
-
-                        return (
-                           <button
-                             key={mode}
-                             onClick={() => setTTSMode(mode)}
-                             className={`
-                                text-[9px] font-bold py-1.5 px-1 rounded-md transition-all flex flex-col items-center justify-center
-                                focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-1
-                                ${isActive ? activeClass : 'text-stone-500 hover:bg-white/50'}
-                             `}
-                           >
-                               <span>{labels[mode]}</span>
-                           </button>
-                        );
-                    })}
-                </div>
-              </div>
-          </div>
 
           {/* Ghost Mode Toggle */}
           <button 

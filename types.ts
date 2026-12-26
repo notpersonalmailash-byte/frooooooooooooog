@@ -47,8 +47,6 @@ export interface MusicConfig {
 
 export type ReadAheadLevel = 'NONE' | 'FOCUS' | 'ULTRA' | 'BLIND';
 
-export type TTSMode = 'OFF' | 'QUOTE' | 'WORD' | 'FLOW' | 'NEXT' | 'SCOUT';
-
 export interface Settings {
   ghostEnabled: boolean;
   readAheadLevel: ReadAheadLevel; 
@@ -58,7 +56,6 @@ export interface Settings {
   musicConfig: MusicConfig;
   themeId: string; 
   autoStartMusic: boolean; 
-  ttsMode: TTSMode; 
   strictDrillEnabled: boolean;
 }
 

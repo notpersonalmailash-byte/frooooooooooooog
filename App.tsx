@@ -61,7 +61,6 @@ const App: React.FC = () => {
       musicConfig: { source: 'NONE', presetId: '' },
       themeId: 'CLASSIC',
       autoStartMusic: true,
-      ttsMode: 'OFF',
       strictDrillEnabled: false, // Default to OFF for a more relaxed experience
       ...parsed
     };
@@ -78,6 +77,7 @@ const App: React.FC = () => {
   
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(() => !localStorage.getItem('frogType_hasSeenWelcome'));
   const prevLevelNameRef = React.useRef<string | null>(null);
+  const evolutionBtnRef = useRef<HTMLButtonElement>(null);
   const [levelUpModalData, setLevelUpModalData] = useState<{ newLevel: Level; prev: string } | null>(null);
 
   useEffect(() => {
@@ -257,6 +257,32 @@ const App: React.FC = () => {
   const currentLvl = getCurrentLevel(userXP);
   const nextLvl = getNextLevel(currentLvl);
   const isEvolutionRestricted = nextLvl !== null && mistakePool.length > 0 && userXP >= nextLvl.minXP - 1;
+  const anyModalOpen = isSettingsOpen || isStatsOpen || isThemeOpen || isHelpOpen || isWelcomeOpen || !!levelUpModalData;
+
+  useEffect(() => {
+    if (!isEvolutionRestricted || gameMode !== 'QUOTES' || anyModalOpen || isLocked) return;
+
+    const timer = window.setTimeout(() => {
+      evolutionBtnRef.current?.focus();
+    }, 0);
+
+    const handleBlockedTab = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const btn = evolutionBtnRef.current;
+      if (!btn) return;
+      const active = document.activeElement;
+      const inHeader = active?.closest('header');
+      if (inHeader) return;
+      e.preventDefault();
+      btn.focus();
+    };
+
+    window.addEventListener('keydown', handleBlockedTab);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', handleBlockedTab);
+    };
+  }, [isEvolutionRestricted, gameMode, anyModalOpen, isLocked]);
 
   const renderGameMode = () => {
     switch(gameMode) {
@@ -284,15 +310,22 @@ const App: React.FC = () => {
                             </p>
                         </div>
                         <button
+                            ref={evolutionBtnRef}
+                            type="button"
+                            autoFocus
                             onClick={() => setGameMode('DRILL')}
-                            className="w-full py-4 bg-red-500 hover:bg-red-600 text-white font-black text-lg rounded-xl shadow-lg shadow-red-500/20 transform active:scale-95 transition-all flex items-center justify-center gap-2"
+                            className="w-full py-4 bg-red-500 hover:bg-red-600 text-white font-black text-lg rounded-xl shadow-lg shadow-red-500/20 transform active:scale-95 transition-all flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-red-300 focus:ring-offset-2"
                         >
                             <Eraser className="w-5 h-5" /> CLEAR MISTAKES NOW
                         </button>
+                        <p className="text-xs text-stone-400">Press Enter or Space to open Mistake Lab</p>
                     </div>
                 </div>
             )}
-            <div className={isEvolutionRestricted ? 'opacity-30 pointer-events-none filter blur-sm transition-all duration-500' : 'transition-all duration-500'}>
+            <div
+              aria-hidden={isEvolutionRestricted}
+              className={isEvolutionRestricted ? 'opacity-30 pointer-events-none filter blur-sm transition-all duration-500' : 'transition-all duration-500'}
+            >
               {currentQuote ? (
                   <TypingArea 
                       quote={currentQuote} 
@@ -304,7 +337,7 @@ const App: React.FC = () => {
                       ghostWpm={avgWpmVal} 
                       settings={settings} 
                       gameMode={gameMode} 
-                      isDisabled={isEvolutionRestricted}
+                      isDisabled={isEvolutionRestricted || anyModalOpen}
                       updateWordProficiency={updateWordProficiency}
                   />
               ) : (
@@ -320,57 +353,87 @@ const App: React.FC = () => {
 
   return (
     <div className={`min-h-screen flex flex-col bg-transparent text-stone-800 font-sans selection:bg-frog-200 transition-colors duration-1000 ${isLocked ? 'bg-stone-100' : ''}`}>
-      <header className={`sticky top-0 z-40 bg-stone-50/90 backdrop-blur-md border-b border-stone-200/50 px-6 py-3 transition-all ${isLocked ? 'opacity-40 grayscale pointer-events-none' : ''}`}>
-        <div className="max-w-[1400px] mx-auto flex items-center justify-between">
-          <h1 className="text-xl font-black text-frog-500 tracking-tight flex items-center gap-2 select-none">
-            <span className="text-2xl drop-shadow-sm">🐸</span> Frog Type
-          </h1>
-          <div className="flex gap-4">
-             {/* Play Dropdown */}
-             <div className="relative group">
-                <button className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-100 transition-all font-sans">
-                  <BookOpen className="w-4 h-4" /> Play
-                </button>
-                <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-stone-200 rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all flex flex-col p-1 z-50">
-                  <button onClick={() => setGameMode('QUOTES')} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold transition-all ${gameMode === 'QUOTES' ? 'bg-frog-50 text-frog-600' : 'text-stone-500 hover:bg-stone-50 hover:text-stone-700'}`}>
-                    <BookOpen className="w-4 h-4" /> Quotes Mod 
+      <div className={`sticky top-0 z-40 bg-stone-50/95 backdrop-blur-md border-b border-stone-200/70 transition-all ${isLocked ? 'opacity-40 grayscale pointer-events-none' : ''}`}>
+        <header className="px-6 py-3">
+          <div className="max-w-[1400px] mx-auto flex items-center justify-between">
+            <h1 className="text-xl font-black text-frog-500 tracking-tight flex items-center gap-2 select-none">
+              <span className="text-2xl drop-shadow-sm">🐸</span> Frog Type
+            </h1>
+            <div className="flex gap-4">
+               {/* Play Dropdown */}
+               <div className="relative group">
+                  <button className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-100 transition-all font-sans">
+                    <BookOpen className="w-4 h-4" /> Play
                   </button>
-                  <button onClick={() => setGameMode('DRILL')} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold transition-all ${gameMode === 'DRILL' ? 'bg-frog-50 text-frog-600' : 'text-stone-500 hover:bg-stone-50 hover:text-stone-700'}`}>
-                    <Brain className="w-4 h-4" /> Drill Mistakes
-                  </button>
-                </div>
-             </div>
+                  <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-stone-200 rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all flex flex-col p-1 z-50">
+                    <button onClick={() => setGameMode('QUOTES')} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold transition-all ${gameMode === 'QUOTES' ? 'bg-frog-50 text-frog-600' : 'text-stone-500 hover:bg-stone-50 hover:text-stone-700'}`}>
+                      <BookOpen className="w-4 h-4" /> Quotes Mod 
+                    </button>
+                    <button onClick={() => setGameMode('DRILL')} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold transition-all ${gameMode === 'DRILL' ? 'bg-frog-50 text-frog-600' : 'text-stone-500 hover:bg-stone-50 hover:text-stone-700'}`}>
+                      <Brain className="w-4 h-4" /> Drill Mistakes
+                    </button>
+                  </div>
+               </div>
 
-             <button onClick={() => setIsMusicOpen(true)} className={`flex items-center gap-1.5 px-4 py-2 transition-all rounded-xl text-sm font-bold ${isMusicOpen || settings.musicConfig.source !== 'NONE' ? 'text-frog-600 bg-frog-50 shadow-sm ring-1 ring-frog-100' : 'text-stone-600 hover:bg-stone-100 font-sans'}`} title="Music Player">
-                  <Music className="w-4 h-4" /> Music
-             </button>
+               <button onClick={() => setIsMusicOpen(true)} className={`flex items-center gap-1.5 px-4 py-2 transition-all rounded-xl text-sm font-bold ${isMusicOpen || settings.musicConfig.source !== 'NONE' ? 'text-frog-600 bg-frog-50 shadow-sm ring-1 ring-frog-100' : 'text-stone-600 hover:bg-stone-100 font-sans'}`} title="Music Player">
+                    <Music className="w-4 h-4" /> Music
+               </button>
 
-             {/* Help Button */}
-             <button onClick={() => setIsHelpOpen(true)} className="flex items-center gap-1.5 px-4 py-2 transition-all rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-100 font-sans" title="How to play">
-                  <HelpCircle className="w-4 h-4" /> Help
-             </button>
+               {/* Help Button */}
+               <button onClick={() => setIsHelpOpen(true)} className="flex items-center gap-1.5 px-4 py-2 transition-all rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-100 font-sans" title="How to play">
+                    <HelpCircle className="w-4 h-4" /> Help
+               </button>
 
-             {/* Profile & Tools Dropdown */}
-             <div className="relative group">
-                <button className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-100 transition-all font-sans">
-                  <User className="w-4 h-4" /> Profile
-                </button>
-                <div className="absolute top-full right-0 mt-1 w-48 bg-white border border-stone-200 rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all flex flex-col p-1 z-50">
-                  <button onClick={() => setIsStatsOpen(true)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-500 hover:bg-stone-50 hover:text-stone-700 transition-all">
-                    <User className="w-4 h-4" /> User Stats
+               {/* Profile & Tools Dropdown */}
+               <div className="relative group">
+                  <button className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-100 transition-all font-sans">
+                    <User className="w-4 h-4" /> Profile
                   </button>
-                  <button onClick={() => setIsThemeOpen(true)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-500 hover:bg-stone-50 hover:text-stone-700 transition-all">
-                    <Palette className="w-4 h-4" /> Themes
-                  </button>
-                  <div className="h-px bg-stone-100 w-full my-1"></div>
-                  <button onClick={() => setIsSettingsOpen(true)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-500 hover:bg-stone-50 hover:text-stone-700 transition-all">
-                    <SettingsIcon className="w-4 h-4" /> Settings
-                  </button>
-                </div>
-             </div>
+                  <div className="absolute top-full right-0 mt-1 w-48 bg-white border border-stone-200 rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all flex flex-col p-1 z-50">
+                    <button onClick={() => setIsStatsOpen(true)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-500 hover:bg-stone-50 hover:text-stone-700 transition-all">
+                      <User className="w-4 h-4" /> User Stats
+                    </button>
+                    <button onClick={() => setIsThemeOpen(true)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-500 hover:bg-stone-50 hover:text-stone-700 transition-all">
+                      <Palette className="w-4 h-4" /> Themes
+                    </button>
+                    <div className="h-px bg-stone-100 w-full my-1"></div>
+                    <button onClick={() => setIsSettingsOpen(true)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-500 hover:bg-stone-50 hover:text-stone-700 transition-all">
+                      <SettingsIcon className="w-4 h-4" /> Settings
+                    </button>
+                  </div>
+               </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Top Evolution Progress & Level-Up Tips Strip */}
+        <div className="border-t border-stone-200/50 px-6 py-2">
+          <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-6">
+            <div className="flex-1 min-w-0">
+              <ProgressBar
+                xp={userXP}
+                avgWpm={avgWpmVal}
+                mistakeCount={mistakePool.length}
+                onDrillClick={() => setGameMode('DRILL')}
+              />
+            </div>
+            <div className="hidden sm:flex items-center gap-6 shrink-0 border-l border-stone-200/70 pl-6">
+              <div className="flex flex-col leading-tight">
+                <span className="text-[10px] font-semibold text-stone-400">Mastered</span>
+                <span className="font-mono tabular-nums font-bold text-sm text-frog-600">
+                  {masteredQuotes.length} / {getTotalQuotes()}
+                </span>
+              </div>
+              <div className="flex flex-col leading-tight">
+                <span className="text-[10px] font-semibold text-stone-400">Streak</span>
+                <span className="font-mono tabular-nums font-bold text-sm text-orange-600">
+                  {streak}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
-      </header>
+      </div>
 
       <main className="flex-grow flex flex-col items-center justify-center p-6 relative">
         {pendingWordDrill ? (
@@ -393,16 +456,6 @@ const App: React.FC = () => {
             </div>
         ) : renderGameMode()}
       </main>
-
-      <footer className="fixed bottom-0 left-0 right-0 p-6 bg-stone-50/80 backdrop-blur-md border-t border-stone-200/50">
-           <div className="max-w-[1400px] mx-auto flex items-center justify-between">
-                <ProgressBar xp={userXP} avgWpm={avgWpmVal} mistakeCount={mistakePool.length} onDrillClick={() => setGameMode('DRILL')} />
-                <div className="flex gap-8 ml-8 shrink-0">
-                    <div className="flex flex-col"><span className="text-[10px] font-black text-stone-300 uppercase tracking-widest">Mastered</span><span className="font-bold text-frog-500">{masteredQuotes.length} / {getTotalQuotes()}</span></div>
-                    <div className="flex flex-col"><span className="text-[10px] font-black text-stone-300 uppercase tracking-widest">Streak</span><span className="font-bold text-orange-500">{streak}</span></div>
-                </div>
-           </div>
-      </footer>
 
       <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} settings={settings} setSettings={setSettings} />
       <ThemeModal isOpen={isThemeOpen} onClose={() => setIsThemeOpen(false)} currentThemeId={settings.themeId} setThemeId={(id) => setSettings({ ...settings, themeId: id })} currentLevel={getCurrentLevel(userXP)} allLevels={LEVELS} />

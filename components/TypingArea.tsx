@@ -75,41 +75,6 @@ const TypingArea: React.FC<TypingAreaProps> = ({
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   const retryButtonRef = useRef<HTMLButtonElement>(null);
 
-  // --- TTS LOGIC ---
-  const speakText = useCallback((text: string) => {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 1.2; 
-      window.speechSynthesis.speak(utterance);
-  }, []);
-
-  const triggerTTS = useCallback((index: number) => {
-      if (settings.ttsMode === 'OFF') return;
-      
-      const words = quote.text.split(' ');
-      
-      if (settings.ttsMode === 'QUOTE') {
-          if (index === 0) speakText(quote.text);
-          return;
-      }
-
-      let textToSpeak = '';
-      
-      if (settings.ttsMode === 'WORD') {
-          textToSpeak = words[index] || '';
-      } else if (settings.ttsMode === 'FLOW') {
-          const w1 = words[index] || '';
-          const w2 = words[index + 1] || '';
-          textToSpeak = `${w1} ${w2}`;
-      } else if (settings.ttsMode === 'NEXT') {
-          textToSpeak = words[index + 1] || '';
-      } else if (settings.ttsMode === 'SCOUT') {
-          textToSpeak = words[index + 2] || '';
-      }
-      
-      if (textToSpeak.trim()) speakText(textToSpeak);
-  }, [quote.text, settings.ttsMode, speakText]);
-
   useEffect(() => {
     setInput('');
     setStartTime(null);
@@ -123,8 +88,6 @@ const TypingArea: React.FC<TypingAreaProps> = ({
     setLastError(null);
     wordStartTimeRef.current = null;
     currentWordIndexRef.current = 0;
-    
-    window.speechSynthesis.cancel();
     
     if (isFocused) {
         setTimeout(() => {
@@ -153,8 +116,6 @@ const TypingArea: React.FC<TypingAreaProps> = ({
     setRetryCount(prev => prev + 1);
     wordStartTimeRef.current = null;
     currentWordIndexRef.current = 0;
-    
-    window.speechSynthesis.cancel();
     
     setIsFocused(true);
     setTimeout(() => inputRef.current?.focus(), 10);
@@ -203,6 +164,9 @@ const TypingArea: React.FC<TypingAreaProps> = ({
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (isDisabled) return;
+
+      const target = e.target as HTMLElement | null;
+      if (e.key === 'Tab' && target?.closest('header')) return;
       
       if (status === GameStatus.COMPLETED) {
         if (e.key === 'Enter' || e.key === 'Tab') {
@@ -232,7 +196,7 @@ const TypingArea: React.FC<TypingAreaProps> = ({
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [isFocused, status, handleNext, handleRetry]);
+  }, [isFocused, status, handleNext, handleRetry, isDisabled]);
 
   useLayoutEffect(() => {
     const updateCaret = () => {
@@ -360,9 +324,6 @@ const TypingArea: React.FC<TypingAreaProps> = ({
         }
         currentWordIndexRef.current += 1;
         wordStartTimeRef.current = now;
-        
-        const nextWordIndex = val.trim().split(' ').length;
-        triggerTTS(nextWordIndex);
     }
 
     if (val.length > 0) {
@@ -762,7 +723,7 @@ const TypingArea: React.FC<TypingAreaProps> = ({
           {renderText()}
         </div>
 
-        <textarea ref={inputRef} value={input} onChange={handleChange} onBlur={handleBlur} onFocus={() => { setIsFocused(true); onInteract?.(); if (status === GameStatus.IDLE && input.length === 0) triggerTTS(0); }}
+        <textarea ref={inputRef} value={input} onChange={handleChange} onBlur={handleBlur} onFocus={() => { setIsFocused(true); onInteract?.(); }}
           onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} onPaste={(e) => e.preventDefault()} onCopy={(e) => e.preventDefault()} onDrop={(e) => e.preventDefault()}
           className="absolute opacity-0 top-0 left-0 h-full w-full cursor-default resize-none" autoFocus={isFocused} disabled={isDisabled || status === GameStatus.COMPLETED || status === GameStatus.FAILED}
         />

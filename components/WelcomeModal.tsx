@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, PlayCircle, Star, Music, Zap, ChevronRight, ChevronLeft } from 'lucide-react';
 
 interface WelcomeModalProps {
@@ -8,6 +8,13 @@ interface WelcomeModalProps {
 
 export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) => {
   const [slide, setSlide] = useState(0);
+  const primaryBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const t = window.setTimeout(() => primaryBtnRef.current?.focus(), 0);
+    return () => window.clearTimeout(t);
+  }, [isOpen, slide]);
   
   if (!isOpen) return null;
 
@@ -79,17 +86,17 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
 
         <div className="flex gap-2">
            {slide > 0 && (
-              <button onClick={() => setSlide(s => s - 1)} className="p-3 bg-stone-100 hover:bg-stone-200 text-stone-500 rounded-xl transition-all">
+              <button type="button" onClick={() => setSlide(s => s - 1)} className="p-3 bg-stone-100 hover:bg-stone-200 text-stone-500 rounded-xl transition-all focus:outline-none focus:ring-2 focus:ring-stone-400 focus:ring-offset-2">
                   <ChevronLeft className="w-5 h-5" />
               </button>
            )}
            
            {slide < SLIDES.length - 1 ? (
-             <button onClick={() => setSlide(s => s + 1)} className="flex-1 flex items-center justify-center gap-2 py-3 bg-frog-500 hover:bg-green-500 text-white rounded-xl font-bold text-sm shadow-md transition-all active:scale-95">
+             <button ref={primaryBtnRef} type="button" onClick={() => setSlide(s => s + 1)} className="flex-1 flex items-center justify-center gap-2 py-3 bg-frog-500 hover:bg-green-500 text-white rounded-xl font-bold text-sm shadow-md transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-frog-600 focus:ring-offset-2">
                 Next <ChevronRight className="w-4 h-4" />
              </button>
            ) : (
-             <button onClick={onClose} className="flex-1 flex items-center justify-center gap-2 py-3 bg-frog-600 hover:bg-green-500 text-white rounded-xl font-bold text-sm shadow-lg shadow-frog-200 transition-all active:scale-95">
+             <button ref={primaryBtnRef} type="button" onClick={onClose} className="flex-1 flex items-center justify-center gap-2 py-3 bg-frog-600 hover:bg-green-500 text-white rounded-xl font-bold text-sm shadow-lg shadow-frog-200 transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-frog-600 focus:ring-offset-2">
                 Start Typing <PlayCircle className="w-4 h-4" />
              </button>
            )}

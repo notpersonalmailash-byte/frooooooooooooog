@@ -346,7 +346,7 @@ const DrillMode: React.FC<DrillModeProps> = ({
   // Empty state when all evolution-blocking mistakes are cleared and not actively reviewing
   if (isCompletionScreen) {
     return (
-      <div className="w-full max-w-xl mx-auto pb-24">
+      <div className="w-full max-w-xl mx-auto pb-6">
         <div className="bg-white rounded-3xl border border-stone-200 shadow-sm p-8 text-center">
           <div className="w-14 h-14 rounded-2xl bg-frog-50 text-frog-600 flex items-center justify-center mx-auto mb-4">
             <Trophy className="w-7 h-7" />
@@ -413,7 +413,7 @@ const DrillMode: React.FC<DrillModeProps> = ({
   }
 
   return (
-    <div className="w-full max-w-3xl mx-auto pb-24 space-y-4">
+    <div className="w-full max-w-3xl mx-auto pb-6 space-y-4">
       {/* Compact Header & Live Metadata */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
         <div>

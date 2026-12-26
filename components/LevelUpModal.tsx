@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Level } from '../types';
 import { Sparkles, Palette, Radio, ArrowUp } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -22,6 +22,7 @@ const colorMap: Record<string, { main: string, soft: string }> = {
 
 export const LevelUpModal: React.FC<LevelUpModalProps> = ({ newLevel, prevLevelName, onClose }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const awesomeBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (prevLevelName && newLevel.name !== prevLevelName) {
@@ -52,6 +53,26 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({ newLevel, prevLevelN
       frame();
     }
   }, [newLevel.name, prevLevelName]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const t = window.setTimeout(() => awesomeBtnRef.current?.focus(), 0);
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        awesomeBtnRef.current?.focus();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        setIsOpen(false);
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -100,7 +121,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({ newLevel, prevLevelN
            </div>
         </div>
 
-        <button onClick={close} className="w-full flex items-center justify-center gap-2 py-4 text-white rounded-2xl font-black text-xl shadow-lg shadow-stone-200 transition-transform hover:scale-[1.02]" style={{ backgroundColor: levelColor }}>
+        <button ref={awesomeBtnRef} type="button" autoFocus onClick={close} className="w-full flex items-center justify-center gap-2 py-4 text-white rounded-2xl font-black text-xl shadow-lg shadow-stone-200 transition-transform hover:scale-[1.02] focus:outline-none focus:ring-4 focus:ring-stone-300 focus:ring-offset-2" style={{ backgroundColor: levelColor }}>
            Awesome!
         </button>
       </div>
