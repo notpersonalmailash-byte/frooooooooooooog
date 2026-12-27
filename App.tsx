@@ -399,8 +399,18 @@ const App: React.FC = () => {
 
   return (
     <div className={`min-h-screen flex flex-col bg-transparent text-stone-700 font-sans selection:bg-frog-200 transition-colors duration-700 ${isLocked ? 'opacity-95' : ''}`}>
-      {/* Minimal Top Bar + Seamless Frog Evolution Bar */}
-      <div className={`w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-5 pb-2 transition-all ${isLocked ? 'opacity-30 grayscale pointer-events-none' : ''}`}>
+      {/* Sticky Edge-to-Edge Frog Evolution Bar (topmost element) */}
+      <div className={`sticky top-0 z-40 w-full bg-[var(--bg-body)] pt-2 pb-1.5 transition-all ${isLocked ? 'opacity-30 grayscale pointer-events-none' : ''}`}>
+        <ProgressBar
+          xp={userXP}
+          avgWpm={avgWpmVal}
+          mistakeCount={mistakePool.length}
+          onDrillClick={() => setGameMode('DRILL')}
+        />
+      </div>
+
+      {/* Minimal Top Bar */}
+      <div className={`w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-4 pb-2 transition-all ${isLocked ? 'opacity-30 grayscale pointer-events-none' : ''}`}>
         <header className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-5 sm:gap-7 min-w-0">
             <button
@@ -483,16 +493,6 @@ const App: React.FC = () => {
             </button>
           </div>
         </header>
-      </div>
-
-      {/* Edge-to-Edge Frog Evolution Bar */}
-      <div className={`w-full pt-2 pb-1 transition-all ${isLocked ? 'opacity-30 grayscale pointer-events-none' : ''}`}>
-        <ProgressBar
-          xp={userXP}
-          avgWpm={avgWpmVal}
-          mistakeCount={mistakePool.length}
-          onDrillClick={() => setGameMode('DRILL')}
-        />
       </div>
 
       {/* Centered Open Typing Stage */}
