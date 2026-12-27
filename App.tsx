@@ -15,7 +15,7 @@ import { fetchQuotes, getTotalQuotes } from './services/quoteService';
 import { getCurrentLevel, getNextLevel, getAverageWPM, calculateCoins, LEVELS, TIER_COLOR_MAP } from './utils/gameLogic';
 import { hydrateMistakeRecords, recordMistakeEntry } from './utils/mistakeEngine';
 import { soundEngine } from './utils/soundEngine';
-import { Loader2, Settings as SettingsIcon, Music, BookOpen, Eraser, Palette, Brain, ShieldAlert, User, HelpCircle, Coins, ChevronDown } from 'lucide-react';
+import { Loader2, Settings as SettingsIcon, Music, Eraser, Palette, Brain, ShieldAlert, User, HelpCircle, Coins, ChevronDown } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { THEMES } from './data/themes';
 import { RadioStation } from './data/radioStations';
@@ -92,7 +92,7 @@ const App: React.FC = () => {
       themeId: 'EGG_STONE',
       autoStartMusic: true,
       strictDrillEnabled: true,
-      autoFestivalEnabled: true,
+      autoFestivalEnabled: false,
       ...parsed
     };
     // One-time migration so existing users also get Strict Word Drill and Read Ahead enabled by default
@@ -102,6 +102,11 @@ const App: React.FC = () => {
       if (defaults.readAheadLevel === 'NONE') {
         defaults.readAheadLevel = 'FOCUS';
       }
+    }
+    if (!localStorage.getItem('frogType_babyGreenDefaultV1')) {
+      localStorage.setItem('frogType_babyGreenDefaultV1', 'true');
+      defaults.themeId = 'EGG_STONE';
+      defaults.autoFestivalEnabled = false;
     }
     return defaults;
   });
@@ -478,23 +483,7 @@ const App: React.FC = () => {
                   <span>more</span>
                   <ChevronDown className="w-3.5 h-3.5 opacity-80" />
                 </button>
-                <div className="absolute top-full left-0 sm:right-0 sm:left-auto mt-1 w-44 bg-white/95 backdrop-blur-md border border-stone-200/80 rounded-xl shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all flex flex-col p-1 z-50">
-                  <button
-                    type="button"
-                    onClick={() => setGameMode('QUOTES')}
-                    className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-frog-400 ${
-                      gameMode === 'QUOTES' ? 'bg-frog-50 text-frog-700' : 'text-stone-600 hover:bg-stone-50 hover:text-stone-800'
-                    }`}
-                  >
-                    <BookOpen className="w-3.5 h-3.5" /> Quotes Mode
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsStatsOpen(true)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-stone-600 hover:bg-stone-50 hover:text-stone-800 transition-colors focus:outline-none focus:ring-2 focus:ring-frog-400"
-                  >
-                    <User className="w-3.5 h-3.5" /> User Stats
-                  </button>
+                <div className="absolute top-full left-0 sm:right-0 sm:left-auto mt-1 w-40 bg-white/95 backdrop-blur-md border border-stone-200/80 rounded-xl shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all flex flex-col p-1 z-50">
                   <button
                     type="button"
                     onClick={() => setIsHelpOpen(true)}
@@ -534,16 +523,16 @@ const App: React.FC = () => {
             </button>
           </div>
         </header>
+      </div>
 
-        {/* Centered Minimal Frog Evolution Bar (sits directly on themed canvas) */}
-        <div className="max-w-[760px] mx-auto pt-4 pb-1">
-          <ProgressBar
-            xp={userXP}
-            avgWpm={avgWpmVal}
-            mistakeCount={mistakePool.length}
-            onDrillClick={() => setGameMode('DRILL')}
-          />
-        </div>
+      {/* Edge-to-Edge Frog Evolution Bar */}
+      <div className={`w-full pt-2 pb-1 transition-all ${isLocked ? 'opacity-30 grayscale pointer-events-none' : ''}`}>
+        <ProgressBar
+          xp={userXP}
+          avgWpm={avgWpmVal}
+          mistakeCount={mistakePool.length}
+          onDrillClick={() => setGameMode('DRILL')}
+        />
       </div>
 
       {/* Centered Open Typing Stage */}

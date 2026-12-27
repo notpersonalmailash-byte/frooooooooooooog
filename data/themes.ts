@@ -2,22 +2,22 @@ import { Theme } from '../types';
 import { FESTIVAL_THEMES } from './festivals';
 
 export const THEMES: Theme[] = [
-  // 1. Egg (Stone)
+  // 1. Default — Cute Baby Green
   {
     id: 'EGG_STONE',
-    name: 'Classic Stone',
-    description: 'Calm warm stone palette for the Egg stage.',
+    name: 'Baby Green',
+    description: 'Soft, cute baby green palette for the default Frog Type look.',
     minTier: 'Egg',
     coinCost: 0,
     colors: {
-      background: '#fafaf9',
+      background: '#f2fbf3',
       frog: {
-        50: '#f5f5f4', 100: '#e7e5e4', 200: '#d6d3d1', 300: '#a8a29e', 400: '#78716c',
-        500: '#57534e', 600: '#44403c', 700: '#292524', 800: '#1c1917', 900: '#0c0a09',
+        50: '#effcf1', 100: '#daf7de', 200: '#b7efc0', 300: '#8ae399', 400: '#63d476',
+        500: '#43be5a', 600: '#2ea146', 700: '#237f38', 800: '#1e642e', 900: '#195126',
       },
       stone: {
-        50: '#fafaf9', 100: '#f5f5f4', 200: '#e7e5e4', 300: '#d6d3d1', 400: '#a8a29e',
-        500: '#78716c', 600: '#57534e', 700: '#44403c', 800: '#292524', 900: '#1c1917',
+        50: '#f7fcf7', 100: '#ecf5ed', 200: '#dbe9dc', 300: '#c3d7c5', 400: '#8ca58f',
+        500: '#607863', 600: '#485d4b', 700: '#354638', 800: '#222e24', 900: '#131b15',
       },
     },
   },
