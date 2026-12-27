@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useCallback, useLayoutEffect } from
 import { Quote, GameStatus, Settings, GameMode, WordPerformance } from '../types';
 import { calculateXP, calculateCoins } from '../utils/gameLogic';
 import { soundEngine } from '../utils/soundEngine';
-import { Play, RotateCcw, Award, Flame, Ghost, EyeOff, Sparkles, ArrowUp, Lock, XCircle, AlertTriangle, ArrowRight, Eraser, Skull, FileText } from 'lucide-react';
+import { RotateCcw, Award, XCircle, ArrowRight, Eraser, Skull, FileText } from 'lucide-react';
 
 interface TypingAreaProps {
   quote: Quote;
@@ -45,8 +45,6 @@ const TypingArea: React.FC<TypingAreaProps> = ({
   const [status, setStatus] = useState<GameStatus>(GameStatus.IDLE);
   const [wpm, setWpm] = useState(0);
   const [ghostIndex, setGhostIndex] = useState(0);
-  const [capsLock, setCapsLock] = useState(false);
-  const [isShiftPressed, setIsShiftPressed] = useState(false);
   
   // Tracking Stats
   const [sessionMistakes, setSessionMistakes] = useState(0);
@@ -131,35 +129,6 @@ const TypingArea: React.FC<TypingAreaProps> = ({
     setIsFocused(true);
     onComplete(xp, wpm, sessionMistakeWords, retryCount);
   }, [onComplete, wpm, quote.text, streak, retryCount, sessionMistakes, sessionMistakeWords, settings.readAheadLevel, updateWordProficiency]);
-
-  useEffect(() => {
-    const checkCapsLock = (e: KeyboardEvent | MouseEvent) => {
-      if (e.getModifierState) {
-        setCapsLock(e.getModifierState('CapsLock'));
-      }
-    };
-    
-    const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Shift') setIsShiftPressed(true);
-    };
-    const handleKeyUp = (e: KeyboardEvent) => {
-        if (e.key === 'Shift') setIsShiftPressed(false);
-    };
-
-    window.addEventListener('keydown', checkCapsLock as any);
-    window.addEventListener('keyup', checkCapsLock as any);
-    window.addEventListener('click', checkCapsLock as any);
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-
-    return () => {
-      window.removeEventListener('keydown', checkCapsLock as any);
-      window.removeEventListener('keyup', checkCapsLock as any);
-      window.removeEventListener('click', checkCapsLock as any);
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, []);
 
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -599,33 +568,6 @@ const TypingArea: React.FC<TypingAreaProps> = ({
 
   return (
     <div className="relative w-full max-w-[940px] mx-auto flex flex-col items-center justify-center" ref={containerRef}>
-      {/* Quiet Centered Meta Caption (like reference screenshot) */}
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-medium text-stone-400 select-none mb-5 min-h-[1.25rem]">
-        <span className="lowercase truncate max-w-[260px]">{quote.source}</span>
-        {settings.readAheadLevel !== 'NONE' && (
-          <span className="inline-flex items-center gap-1 lowercase text-stone-400">
-            <EyeOff className="w-3.5 h-3.5 opacity-80" />
-            read ahead {settings.readAheadLevel.toLowerCase()}
-          </span>
-        )}
-        {settings.ghostEnabled && ghostWpm > 0 && (
-          <span className="inline-flex items-center gap-1 lowercase text-stone-400">
-            <Ghost className="w-3.5 h-3.5 opacity-80" />
-            {ghostWpm} wpm
-          </span>
-        )}
-        {capsLock && (
-          <span className="inline-flex items-center gap-1 text-orange-500 font-semibold">
-            <Lock className="w-3 h-3" /> caps lock
-          </span>
-        )}
-        {isShiftPressed && (
-          <span className="inline-flex items-center gap-1 text-frog-600 font-semibold">
-            <ArrowUp className="w-3 h-3" /> shift
-          </span>
-        )}
-      </div>
-
       {/* Borderless Open Typing Canvas */}
       <div
         className={`relative w-full py-4 px-2 sm:px-4 transition-all duration-200 cursor-text ${getContainerStyle()}`}
