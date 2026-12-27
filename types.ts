@@ -57,7 +57,6 @@ export interface Settings {
   themeId: string; 
   autoStartMusic: boolean; 
   strictDrillEnabled: boolean;
-  autoFestivalEnabled: boolean;
 }
 
 export type GameMode = 'QUOTES' | 'HARDCORE' | 'XWORDS' | 'XQUOTES' | 'PRACTICE' | 'MINIGAMES' | 'DRILL';
@@ -76,7 +75,6 @@ export interface Theme {
   description: string;
   minTier: string; 
   coinCost: number;
-  festivalId?: string;
   colors: {
     frog: Record<number, string>; 
     stone: Record<number, string>; 

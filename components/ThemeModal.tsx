@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { X, Palette, Lock, Check, Crown, Coins } from 'lucide-react';
 import { Level, Theme } from '../types';
 import { THEMES } from '../data/themes';
-import { Festival, getFestivalById } from '../data/festivals';
 import { TIER_COLOR_MAP } from '../utils/gameLogic';
 import { soundEngine } from '../utils/soundEngine';
 import { ConfirmPurchaseModal } from './ConfirmPurchaseModal';
@@ -17,7 +16,6 @@ interface ThemeModalProps {
   coins: number;
   unlockedThemes: string[];
   onUnlockTheme: (theme: Theme) => boolean;
-  activeFestival: Festival | null;
 }
 
 const ThemeModal: React.FC<ThemeModalProps> = ({
@@ -30,7 +28,6 @@ const ThemeModal: React.FC<ThemeModalProps> = ({
   coins,
   unlockedThemes,
   onUnlockTheme,
-  activeFestival,
 }) => {
   const [notice, setNotice] = useState<string | null>(null);
   const [pendingTheme, setPendingTheme] = useState<Theme | null>(null);
@@ -92,7 +89,7 @@ const ThemeModal: React.FC<ThemeModalProps> = ({
               <Palette className="w-5 h-5 text-frog-500" /> Themes
             </h2>
             <p className="text-xs text-stone-400 font-medium mt-0.5">
-              All evolution and festival themes, A–Z
+              All themes, A–Z
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
@@ -122,14 +119,11 @@ const ThemeModal: React.FC<ThemeModalProps> = ({
         <div className="overflow-y-auto p-5 custom-scrollbar flex-1 min-h-0 bg-stone-50/50">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {sortedThemes.map((theme) => {
-              const fest = getFestivalById(theme.festivalId);
-              const isFestival = !!fest;
-              const isCurrentFest = !!activeFestival && theme.festivalId === activeFestival.id;
               const requiredTierIndex = getLevelIndex(theme.minTier);
               const unlockedByTier =
                 currentTierIndex >= requiredTierIndex || currentLevel.tier === theme.minTier;
               const unlockedByCoins = unlockedThemes.includes(theme.id) || theme.coinCost === 0;
-              const isUnlocked = isFestival || unlockedByTier || unlockedByCoins;
+              const isUnlocked = unlockedByTier || unlockedByCoins;
               const canAfford = coins >= theme.coinCost;
               const isActive = currentThemeId === theme.id;
 
@@ -144,13 +138,11 @@ const ThemeModal: React.FC<ThemeModalProps> = ({
                   className={`relative group flex flex-col items-start text-left p-4 rounded-xl border-2 transition-all duration-200 w-full overflow-hidden focus:outline-none focus:ring-2 focus:ring-frog-400 ${
                     isActive
                       ? 'border-frog-500 bg-white shadow-md'
-                      : isCurrentFest
-                        ? 'border-amber-300 bg-white hover:border-frog-500/60 shadow-sm'
-                        : isUnlocked
-                          ? 'border-stone-200 bg-white hover:border-frog-500/50 hover:shadow-sm'
-                          : canAfford
-                            ? 'border-amber-200 bg-white hover:border-amber-400 hover:shadow-sm'
-                            : 'border-stone-200 bg-stone-100/60 opacity-85 hover:border-stone-300'
+                      : isUnlocked
+                        ? 'border-stone-200 bg-white hover:border-frog-500/50 hover:shadow-sm'
+                        : canAfford
+                          ? 'border-amber-200 bg-white hover:border-amber-400 hover:shadow-sm'
+                          : 'border-stone-200 bg-stone-100/60 opacity-85 hover:border-stone-300'
                   }`}
                 >
                   {/* Color Preview Strips */}
@@ -163,7 +155,6 @@ const ThemeModal: React.FC<ThemeModalProps> = ({
 
                   <div className="flex justify-between items-center w-full mt-2 mb-1 gap-2">
                     <span className={`font-bold text-sm truncate ${isActive ? 'text-frog-600' : 'text-stone-800'}`}>
-                      {fest ? `${fest.emoji} ` : ''}
                       {theme.name}
                     </span>
                     {isActive && <Check className="w-4 h-4 text-frog-600 shrink-0" />}
@@ -171,18 +162,14 @@ const ThemeModal: React.FC<ThemeModalProps> = ({
                   </div>
 
                   <div className="text-[11px] text-stone-400 mb-3 truncate w-full">
-                    {isFestival ? (
-                      <span>{isCurrentFest ? `Free now · ${fest.dateLabel}` : `Festival · ${fest.dateLabel}`}</span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5">
-                        <span
-                          className="inline-block w-2 h-2 rounded-sm shrink-0"
-                          style={{ backgroundColor: tierHex }}
-                          aria-hidden="true"
-                        />
-                        {theme.minTier}
-                      </span>
-                    )}
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="inline-block w-2 h-2 rounded-sm shrink-0"
+                        style={{ backgroundColor: tierHex }}
+                        aria-hidden="true"
+                      />
+                      {theme.minTier}
+                    </span>
                   </div>
 
                   {/* Action / Status Footer */}
@@ -190,13 +177,11 @@ const ThemeModal: React.FC<ThemeModalProps> = ({
                     className={`mt-auto text-[11px] font-semibold py-1.5 px-2.5 rounded-lg flex items-center justify-center gap-1.5 w-full tabular-nums ${
                       isActive
                         ? 'bg-frog-50 text-frog-700'
-                        : isCurrentFest
-                          ? 'bg-amber-50 text-amber-800'
-                          : isUnlocked
-                            ? 'bg-stone-100 text-stone-600 group-hover:bg-frog-50 group-hover:text-frog-700'
-                            : canAfford
-                              ? 'bg-amber-50 text-amber-700 group-hover:bg-amber-100'
-                              : 'bg-stone-200/80 text-stone-500'
+                        : isUnlocked
+                          ? 'bg-stone-100 text-stone-600 group-hover:bg-frog-50 group-hover:text-frog-700'
+                          : canAfford
+                            ? 'bg-amber-50 text-amber-700 group-hover:bg-amber-100'
+                            : 'bg-stone-200/80 text-stone-500'
                     }`}
                   >
                     {isActive ? (

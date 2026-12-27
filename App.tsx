@@ -19,7 +19,6 @@ import { Loader2, Settings as SettingsIcon, Music, Eraser, Palette, Brain, Shiel
 import confetti from 'canvas-confetti';
 import { THEMES } from './data/themes';
 import { RadioStation } from './data/radioStations';
-import { getActiveFestival } from './data/festivals';
 import { StrictWordDrill } from './components/StrictWordDrill';
 
 const App: React.FC = () => {
@@ -92,7 +91,6 @@ const App: React.FC = () => {
       themeId: 'EGG_STONE',
       autoStartMusic: true,
       strictDrillEnabled: true,
-      autoFestivalEnabled: false,
       ...parsed
     };
     // One-time migration so existing users also get Strict Word Drill and Read Ahead enabled by default
@@ -106,28 +104,16 @@ const App: React.FC = () => {
     if (!localStorage.getItem('frogType_babyGreenDefaultV1')) {
       localStorage.setItem('frogType_babyGreenDefaultV1', 'true');
       defaults.themeId = 'EGG_STONE';
-      defaults.autoFestivalEnabled = false;
+    }
+    // Reset removed festival theme or music presets safely
+    if (defaults.themeId?.startsWith('FEST_')) {
+      defaults.themeId = 'EGG_STONE';
+    }
+    if (defaults.musicConfig?.presetId?.startsWith('FEST_')) {
+      defaults.musicConfig = { source: 'NONE', presetId: '' };
     }
     return defaults;
   });
-
-  const activeFestival = React.useMemo(() => getActiveFestival(), []);
-
-  // Automatically apply the active festival's free theme & music once per festival window
-  useEffect(() => {
-    if (!settings.autoFestivalEnabled || !activeFestival) return;
-    const lastApplied = localStorage.getItem('frogType_lastAutoFestival');
-    if (lastApplied === activeFestival.id) return;
-    localStorage.setItem('frogType_lastAutoFestival', activeFestival.id);
-    setSettings((prev) => ({
-      ...prev,
-      themeId: activeFestival.themeId,
-      musicConfig: {
-        source: 'GENERATED',
-        presetId: activeFestival.ambientPresetId,
-      },
-    }));
-  }, [settings.autoFestivalEnabled, activeFestival]);
 
   const [currentQuote, setCurrentQuote] = useState<Quote | null>(null);
   const [quotesQueue, setQuotesQueue] = useState<Quote[]>([]);
@@ -445,34 +431,6 @@ const App: React.FC = () => {
                 )}
               </button>
 
-              <button
-                type="button"
-                onClick={() => setIsMusicOpen(true)}
-                className={`flex items-center gap-1.5 py-1.5 px-2 rounded-lg transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 ${
-                  isMusicOpen || settings.musicConfig.source !== 'NONE'
-                    ? 'text-frog-600'
-                    : 'text-stone-400 hover:text-frog-600'
-                }`}
-                title="Music"
-              >
-                <Music className="w-4 h-4" />
-                <span className="hidden sm:inline">music</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsThemeOpen(true)}
-                className={`flex items-center gap-1.5 py-1.5 px-2 rounded-lg transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 ${
-                  isThemeOpen
-                    ? 'text-frog-600'
-                    : 'text-stone-400 hover:text-frog-600'
-                }`}
-                title="Themes"
-              >
-                <Palette className="w-4 h-4" />
-                <span className="hidden sm:inline">themes</span>
-              </button>
-
               {/* More Dropdown */}
               <div className="relative group">
                 <button
@@ -546,26 +504,25 @@ const App: React.FC = () => {
         ) : renderGameMode()}
       </main>
 
-      {/* Quiet Bottom Bar: Festival indicator + Quick Theme Switcher */}
+      {/* Quiet Bottom Bar: Music (left) + Theme (right) */}
       <footer className={`w-full max-w-[1160px] mx-auto px-5 sm:px-8 py-4 flex items-center justify-between gap-4 text-xs text-stone-400 transition-all ${isLocked ? 'opacity-20 pointer-events-none' : ''}`}>
-        <div className="flex items-center gap-3 min-w-0">
-          {activeFestival && (
-            <button
-              type="button"
-              onClick={() => setIsMusicOpen(true)}
-              className="inline-flex items-center gap-1.5 hover:text-frog-600 transition-colors truncate focus:outline-none focus:ring-2 focus:ring-frog-400 rounded px-1"
-              title={activeFestival.greeting}
-            >
-              <span>{activeFestival.emoji}</span>
-              <span className="lowercase">{activeFestival.name}</span>
-              <span className="opacity-60 hidden sm:inline">· free music &amp; theme</span>
-            </button>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={() => setIsMusicOpen(true)}
+          className={`inline-flex items-center gap-1.5 hover:text-frog-600 transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 rounded px-1 ${
+            isMusicOpen || settings.musicConfig.source !== 'NONE' ? 'text-frog-600' : ''
+          }`}
+          title="Open music"
+        >
+          <Music className="w-3.5 h-3.5" />
+          <span className="lowercase">music</span>
+        </button>
         <button
           type="button"
           onClick={() => setIsThemeOpen(true)}
-          className="inline-flex items-center gap-1.5 hover:text-frog-600 transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 rounded px-1"
+          className={`inline-flex items-center gap-1.5 hover:text-frog-600 transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 rounded px-1 ${
+            isThemeOpen ? 'text-frog-600' : ''
+          }`}
           title="Change theme"
         >
           <Palette className="w-3.5 h-3.5" />
@@ -584,7 +541,6 @@ const App: React.FC = () => {
         coins={coins}
         unlockedThemes={unlockedThemes}
         onUnlockTheme={handleUnlockTheme}
-        activeFestival={activeFestival}
       />
       <StatsModal isOpen={isStatsOpen} onClose={() => setIsStatsOpen(false)} avgWpm={avgWpmVal} history={testHistory} onPractice={() => {}} totalTime={0} joinDate={joinDate} streak={streak} userName={userName} setUserName={setUserName} completedTestsCount={testHistory.length} userXP={userXP} />
       <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} currentLevel={getCurrentLevel(userXP)} completedTestsCount={testHistory.length} />
@@ -597,7 +553,6 @@ const App: React.FC = () => {
         coins={coins}
         unlockedStations={unlockedStations}
         onUnlockStation={handleUnlockStation}
-        activeFestival={activeFestival}
       />
       <WelcomeModal isOpen={isWelcomeOpen} onClose={handleCloseWelcome} />
       {levelUpModalData && (

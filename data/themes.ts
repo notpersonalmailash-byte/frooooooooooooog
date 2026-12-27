@@ -1,5 +1,4 @@
 import { Theme } from '../types';
-import { FESTIVAL_THEMES } from './festivals';
 
 export const THEMES: Theme[] = [
   // 1. Default — Cute Baby Green
@@ -161,6 +160,4 @@ export const THEMES: Theme[] = [
       },
     },
   },
-
-  ...FESTIVAL_THEMES,
 ];
