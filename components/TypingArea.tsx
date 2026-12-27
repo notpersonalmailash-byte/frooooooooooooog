@@ -434,6 +434,16 @@ const TypingArea: React.FC<TypingAreaProps> = ({
     
     const text = quote.text;
     const caret = input.length;
+
+    const firstNonSpace = text.search(/\S/);
+    const firstWordStart = firstNonSpace === -1 ? 0 : firstNonSpace;
+    const spaceAfterFirst = text.indexOf(' ', firstWordStart);
+    const firstWordEnd = spaceAfterFirst === -1 ? text.length : spaceAfterFirst;
+
+    // Always keep the first word visible in Read Ahead Mode
+    if (index >= firstWordStart && index < firstWordEnd) {
+        return { isHidden: false, isHighlighted: false };
+    }
     
     let currentWordStart = text.lastIndexOf(' ', caret - 1);
     currentWordStart = currentWordStart === -1 ? 0 : currentWordStart + 1;
