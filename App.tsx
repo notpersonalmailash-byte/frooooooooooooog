@@ -20,6 +20,7 @@ import confetti from 'canvas-confetti';
 import { THEMES } from './data/themes';
 import { RadioStation } from './data/radioStations';
 import { getActiveFestival } from './data/festivals';
+import { StrictWordDrill } from './components/StrictWordDrill';
 
 const App: React.FC = () => {
   const [userName, setUserName] = useState<string>(() => localStorage.getItem('frogType_userName') || 'Froggy');
@@ -81,19 +82,28 @@ const App: React.FC = () => {
   const [settings, setSettings] = useState<Settings>(() => {
     const saved = localStorage.getItem('frogType_settings');
     const parsed = saved ? JSON.parse(saved) : {};
-    return {
+    const defaults: Settings = {
       ghostEnabled: true, 
-      readAheadLevel: 'NONE', 
+      readAheadLevel: 'FOCUS', 
       sfxEnabled: true,
       masterVolume: 1.0,
       ambientVolume: 0.25, 
       musicConfig: { source: 'NONE', presetId: '' },
       themeId: 'EGG_STONE',
       autoStartMusic: true,
-      strictDrillEnabled: false, // Default to OFF for a more relaxed experience
+      strictDrillEnabled: true,
       autoFestivalEnabled: true,
       ...parsed
     };
+    // One-time migration so existing users also get Strict Word Drill and Read Ahead enabled by default
+    if (!localStorage.getItem('frogType_defaultsV2Applied')) {
+      localStorage.setItem('frogType_defaultsV2Applied', 'true');
+      defaults.strictDrillEnabled = true;
+      if (defaults.readAheadLevel === 'NONE') {
+        defaults.readAheadLevel = 'FOCUS';
+      }
+    }
+    return defaults;
   });
 
   const activeFestival = React.useMemo(() => getActiveFestival(), []);
@@ -294,36 +304,6 @@ const App: React.FC = () => {
     setUnlockedStations(prev => (prev.includes(station.id) ? prev : [...prev, station.id]));
     return true;
   }, [coins, unlockedStations]);
-
-  const handleDrillInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!pendingWordDrill) return;
-    const val = e.target.value;
-    const target = pendingWordDrill.word;
-
-    if (val.endsWith(' ')) {
-        const typed = val.trim().toLowerCase();
-        if (typed === target) {
-            const nextCount = pendingWordDrill.currentCount + 1;
-            if (nextCount >= pendingWordDrill.requiredCount) {
-                setPendingWordDrill(null);
-                soundEngine.playSuccess();
-            } else {
-                setPendingWordDrill({ ...pendingWordDrill, currentCount: nextCount });
-                soundEngine.playKeypress();
-            }
-        } else {
-            setPendingWordDrill({ ...pendingWordDrill, currentCount: 0 });
-            soundEngine.playError();
-        }
-        e.target.value = '';
-    } else if (!target.startsWith(val.toLowerCase())) {
-        setPendingWordDrill({ ...pendingWordDrill, currentCount: 0 });
-        soundEngine.playError();
-        e.target.value = '';
-    } else {
-        soundEngine.playKeypress();
-    }
-  };
 
   const isLocked = !!pendingWordDrill;
   const avgWpmVal = getAverageWPM(wpmHistory);
@@ -606,23 +586,11 @@ const App: React.FC = () => {
           </div>
         )}
         {pendingWordDrill ? (
-            <div className="w-full max-w-xl bg-red-50 p-8 rounded-[2rem] border-4 border-red-100 shadow-2xl text-center animate-in zoom-in-95 duration-300">
-                <div className="flex flex-col items-center gap-4">
-                    <Brain className="w-12 h-12 text-red-500 animate-pulse" />
-                    <h2 className="text-3xl font-black text-red-700 tracking-tight">STRICT DISCIPLINE</h2>
-                    <p className="text-red-500 font-bold">Repeat the word <span className="underline font-black text-xl">{pendingWordDrill.word}</span> 15 times to continue.</p>
-                    <div className="relative mt-6 group">
-                        <div className="text-5xl font-black text-red-200/40 tracking-widest uppercase">{pendingWordDrill.word}</div>
-                        <input autoFocus className="absolute inset-0 bg-transparent text-center text-5xl font-black tracking-widest text-red-600 outline-none uppercase" onChange={handleDrillInput} />
-                    </div>
-                    <div className="mt-6 flex flex-col items-center">
-                        <div className="text-red-400 font-black text-2xl font-mono">{pendingWordDrill.currentCount} / {pendingWordDrill.requiredCount}</div>
-                        <div className="w-64 h-3 bg-red-100 rounded-full mt-2 overflow-hidden border border-red-200">
-                            <div className="h-full bg-red-500 transition-all" style={{ width: `${(pendingWordDrill.currentCount/15)*100}%` }}></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <StrictWordDrill
+              drill={pendingWordDrill}
+              onUpdate={setPendingWordDrill}
+              onComplete={() => setPendingWordDrill(null)}
+            />
         ) : renderGameMode()}
       </main>
 
