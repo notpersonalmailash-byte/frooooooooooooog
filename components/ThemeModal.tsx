@@ -32,14 +32,25 @@ const ThemeModal: React.FC<ThemeModalProps> = ({
   const [notice, setNotice] = useState<string | null>(null);
   const [pendingTheme, setPendingTheme] = useState<Theme | null>(null);
 
+  const getLevelIndex = (tier: string) => {
+    const idx = allLevels.findIndex((l) => l.tier === tier);
+    return idx === -1 ? Number.MAX_SAFE_INTEGER : idx;
+  };
+
   const sortedThemes = useMemo(
-    () => [...THEMES].sort((a, b) => a.name.localeCompare(b.name)),
-    []
+    () =>
+      [...THEMES].sort((a, b) => {
+        const tierDiff = getLevelIndex(a.minTier) - getLevelIndex(b.minTier);
+        if (tierDiff !== 0) return tierDiff;
+        const costDiff = a.coinCost - b.coinCost;
+        if (costDiff !== 0) return costDiff;
+        return a.name.localeCompare(b.name);
+      }),
+    [allLevels]
   );
 
   if (!isOpen) return null;
 
-  const getLevelIndex = (tier: string) => allLevels.findIndex((l) => l.tier === tier);
   const currentTierIndex = getLevelIndex(currentLevel.tier);
 
   const handleSelectTheme = (theme: Theme, isUnlocked: boolean) => {
@@ -89,7 +100,7 @@ const ThemeModal: React.FC<ThemeModalProps> = ({
               <Palette className="w-5 h-5 text-frog-500" /> Themes
             </h2>
             <p className="text-xs text-stone-400 font-medium mt-0.5">
-              All themes, A–Z
+              Sorted by unlock level · low to high
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">

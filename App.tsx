@@ -20,6 +20,7 @@ import confetti from 'canvas-confetti';
 import { THEMES } from './data/themes';
 import { RadioStation } from './data/radioStations';
 import { StrictWordDrill } from './components/StrictWordDrill';
+import { updateFrogFavicon } from './utils/favicon';
 
 const App: React.FC = () => {
   const [userName, setUserName] = useState<string>(() => localStorage.getItem('frogType_userName') || 'Froggy');
@@ -184,6 +185,7 @@ const App: React.FC = () => {
     Object.entries(theme.colors.frog).forEach(([key, value]) => root.style.setProperty(`--frog-${key}`, value));
     Object.entries(theme.colors.stone).forEach(([key, value]) => root.style.setProperty(`--stone-${key}`, value));
     root.style.setProperty('--text-body', theme.colors.stone[800]);
+    updateFrogFavicon(theme);
   }, [settings.themeId]);
   
   // Centralized Sound Engine Controller
