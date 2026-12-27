@@ -440,6 +440,11 @@ const TypingArea: React.FC<TypingAreaProps> = ({
     const spaceAfterFirst = text.indexOf(' ', firstWordStart);
     const firstWordEnd = spaceAfterFirst === -1 ? text.length : spaceAfterFirst;
 
+    // Never hide any word in the sentence while still on the first word
+    if (caret <= firstWordEnd) {
+        return { isHidden: false, isHighlighted: false };
+    }
+
     // Always keep the first word visible in Read Ahead Mode
     if (index >= firstWordStart && index < firstWordEnd) {
         return { isHidden: false, isHighlighted: false };
@@ -508,8 +513,8 @@ const TypingArea: React.FC<TypingAreaProps> = ({
         if (gameMode === 'HARDCORE') return 'text-red-400/50';
         return 'text-red-400';
      }
-     if (gameMode === 'HARDCORE') return 'text-stone-500';
-     return 'text-stone-700';
+     if (gameMode === 'HARDCORE') return 'text-stone-400';
+     return 'text-stone-400';
   };
 
   const renderText = () => {
@@ -563,28 +568,14 @@ const TypingArea: React.FC<TypingAreaProps> = ({
   };
 
   const getContainerStyle = () => {
-    if (status === GameStatus.FAILED) {
-        if (gameMode === 'HARDCORE') {
-            return 'bg-red-50 border-4 border-red-900 shadow-[8px_8px_0_0_rgba(127,29,29,1)]';
-        }
-        return 'bg-red-50 border-red-200 shadow-inner';
-    }
-
-    if (gameMode === 'HARDCORE') {
-        return 'bg-white border-4 border-stone-900 text-stone-800 shadow-[8px_8px_0_0_rgba(28,25,23,1)]';
-    }
-    if (gameMode === 'XWORDS' || gameMode === 'XQUOTES') {
-        return 'bg-red-50 border-red-100';
-    }
-    
-    return 'bg-stone-50 border-stone-200 overflow-hidden';
+    return 'bg-transparent border-0 shadow-none';
   };
 
   const getFontSizeClass = () => {
     const len = quote.text.length;
-    if (len < 100) return 'text-xl md:text-2xl leading-relaxed';
-    if (len < 200) return 'text-lg md:text-xl leading-relaxed';
-    return 'text-base md:text-lg leading-relaxed';
+    if (len < 100) return 'text-2xl md:text-[1.9rem] leading-[1.8]';
+    if (len < 200) return 'text-xl md:text-2xl leading-[1.75]';
+    return 'text-lg md:text-xl leading-[1.7]';
   };
 
   const isPerfectMasterPotential = retryCount === 0 && sessionMistakes === 0;
@@ -607,41 +598,78 @@ const TypingArea: React.FC<TypingAreaProps> = ({
   const { title: completionTitle, btnLabel: completionBtn, Icon: CompletionIcon } = getCompletionContent();
 
   return (
-    <div className="relative w-full max-w-6xl mx-auto min-h-[400px] flex flex-col" ref={containerRef}>
-      {isPerfectMasterPotential && status === GameStatus.PLAYING && (
-        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 flex items-center gap-1 text-xs font-bold text-frog-500 animate-pulse">
-          <Sparkles className="w-3 h-3" /> Perfect Master Potential (1.5x Bonus)
-        </div>
-      )}
-
-      <div className={`
-        relative flex-grow flex flex-col justify-center p-8 md:p-16 rounded-[3rem] transition-all duration-300 border
-        ${getContainerStyle()}
-        ${isFocused && status !== GameStatus.FAILED && status !== GameStatus.COMPLETED ? 'ring-2 ring-frog-500/50 ring-offset-2 ring-offset-bg-body' : ''}
-        ${status === GameStatus.FAILED ? 'ring-2 ring-red-500 shadow-[0_0_20px_rgba(239,68,68,0.3)]' : ''}
-        ${status === GameStatus.COMPLETED ? 'ring-2 ring-frog-500/20 bg-frog-50/20' : ''}
-        ${streak > 2 && status === GameStatus.PLAYING ? 'shadow-[0_0_30px_rgba(251,146,60,0.15)] ring-1 ring-orange-100' : ''}
-      `}>
-        
-        {!isFocused && status !== GameStatus.COMPLETED && status !== GameStatus.FAILED && (
-          <div 
-            onClick={handleFocus}
-            className="absolute inset-0 z-50 flex items-center justify-center bg-stone-900/5 backdrop-blur-sm cursor-pointer rounded-[3rem] border-2 border-dashed border-frog-500/50 hover:border-frog-500 transition-all"
-          >
-            <div className="text-center animate-bounce text-frog-500">
-              <Play className="w-10 h-10 mx-auto mb-2 opacity-80" fill="currentColor" />
-              <span className="font-bold text-base tracking-wide uppercase font-sans">Click or Type to Start</span>
-            </div>
-          </div>
+    <div className="relative w-full max-w-[940px] mx-auto flex flex-col items-center justify-center" ref={containerRef}>
+      {/* Quiet Centered Meta Caption (like reference screenshot) */}
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-medium text-stone-400 select-none mb-5 min-h-[1.25rem]">
+        <span className="lowercase truncate max-w-[260px]">{quote.source}</span>
+        {settings.readAheadLevel !== 'NONE' && (
+          <span className="inline-flex items-center gap-1 lowercase text-stone-400">
+            <EyeOff className="w-3.5 h-3.5 opacity-80" />
+            read ahead {settings.readAheadLevel.toLowerCase()}
+          </span>
         )}
-        
+        {settings.ghostEnabled && ghostWpm > 0 && (
+          <span className="inline-flex items-center gap-1 lowercase text-stone-400">
+            <Ghost className="w-3.5 h-3.5 opacity-80" />
+            {ghostWpm} wpm
+          </span>
+        )}
+        {capsLock && (
+          <span className="inline-flex items-center gap-1 text-orange-500 font-semibold">
+            <Lock className="w-3 h-3" /> caps lock
+          </span>
+        )}
+        {isShiftPressed && (
+          <span className="inline-flex items-center gap-1 text-frog-600 font-semibold">
+            <ArrowUp className="w-3 h-3" /> shift
+          </span>
+        )}
+      </div>
+
+      {/* Borderless Open Typing Canvas */}
+      <div
+        className={`relative w-full py-4 px-2 sm:px-4 transition-all duration-200 cursor-text ${getContainerStyle()}`}
+        onClick={handleFocus}
+      >
+        <div
+          ref={textContainerRef}
+          className={`font-mono font-normal tracking-wide break-words whitespace-pre-wrap relative z-10 outline-none select-none ${getTextColor()} ${getFontSizeClass()}`}
+        >
+          <div
+            className="absolute bg-frog-500 w-[2.5px] rounded-full transition-all duration-100 ease-out z-20 pointer-events-none caret-blink"
+            style={{
+              left: caretPos.left - 1,
+              top: caretPos.top + 3,
+              height: Math.max(18, caretPos.height - 6),
+              opacity: isFocused ? caretPos.opacity : 0.75,
+            }}
+          />
+          {renderText()}
+        </div>
+
+        <textarea
+          ref={inputRef}
+          value={input}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          onFocus={() => { setIsFocused(true); onInteract?.(); }}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+          onPaste={(e) => e.preventDefault()}
+          onCopy={(e) => e.preventDefault()}
+          onDrop={(e) => e.preventDefault()}
+          aria-label="Typing area"
+          className="absolute opacity-0 top-0 left-0 h-full w-full cursor-text resize-none"
+          autoFocus={isFocused}
+          disabled={isDisabled || status === GameStatus.COMPLETED || status === GameStatus.FAILED}
+        />
+
         {status === GameStatus.COMPLETED && (
-          <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-900/10 backdrop-blur-sm rounded-[3rem] cursor-pointer" onClick={handleNext}>
-             <div className="bg-stone-50/90 backdrop-blur-md p-8 rounded-3xl shadow-2xl border border-stone-200 animate-in zoom-in-95 fade-in duration-300 flex flex-col items-center gap-6 min-w-[280px] cursor-default" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-0 z-40 flex items-center justify-center bg-stone-900/15 backdrop-blur-sm p-4 cursor-pointer" onClick={handleNext}>
+             <div className="bg-white/95 backdrop-blur-md p-8 rounded-3xl shadow-2xl border border-stone-200 animate-in zoom-in-95 fade-in duration-200 flex flex-col items-center gap-6 min-w-[290px] cursor-default" onClick={(e) => e.stopPropagation()}>
                 <div className="text-frog-500 font-black text-xl tracking-tight flex items-center gap-2">
                    <CompletionIcon className="w-6 h-6" /> {completionTitle}
                 </div>
-                <div className="grid grid-cols-2 gap-x-12 gap-y-6 w-full">
+                <div className="grid grid-cols-2 gap-x-12 gap-y-5 w-full">
                    <div className="flex flex-col items-center">
                       <span className="text-[10px] uppercase font-bold text-stone-400 tracking-widest mb-1">Time</span>
                       <span className="font-mono font-bold text-2xl text-stone-700">{endTime && startTime ? ((endTime - startTime) / 1000).toFixed(1) : '0.0'}s</span>
@@ -658,12 +686,12 @@ const TypingArea: React.FC<TypingAreaProps> = ({
                       <span className="text-[10px] uppercase font-bold text-stone-400 tracking-widest mb-1">XP Earned</span>
                       <span className="font-mono font-bold text-2xl text-frog-500">+{calculateXP(wpm, quote.text.length, streak, retryCount === 0 && sessionMistakes === 0, settings.readAheadLevel) * (gameMode === 'HARDCORE' ? 5 : 1)}</span>
                    </div>
-                   <div className="flex flex-col items-center">
+                   <div className="flex flex-col items-center col-span-2">
                       <span className="text-[10px] uppercase font-bold text-stone-400 tracking-widest mb-1">Coins</span>
                       <span className="font-mono font-bold text-2xl text-amber-500">+{calculateCoins(calculateXP(wpm, quote.text.length, streak, retryCount === 0 && sessionMistakes === 0, settings.readAheadLevel), retryCount === 0 && sessionMistakes === 0)}</span>
                    </div>
                 </div>
-                <button ref={nextButtonRef} onClick={handleNext} className="flex items-center gap-2 px-8 py-3 rounded-full transition shadow-lg font-bold text-sm tracking-wide uppercase transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 w-full justify-center bg-frog-500 text-white hover:opacity-90 shadow-frog-200/50 focus:ring-frog-500">
+                <button ref={nextButtonRef} onClick={handleNext} className="flex items-center gap-2 px-8 py-3 rounded-full transition shadow-lg font-bold text-sm tracking-wide uppercase transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2 w-full justify-center bg-frog-500 text-white hover:opacity-90 focus:ring-frog-500">
                    {completionBtn} <CompletionIcon className="w-4 h-4" />
                 </button>
              </div>
@@ -671,8 +699,8 @@ const TypingArea: React.FC<TypingAreaProps> = ({
         )}
 
         {status === GameStatus.FAILED && (
-          <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-900/10 backdrop-blur-sm rounded-[3rem] cursor-pointer" onClick={handleRetry}>
-             <div className="bg-white p-6 rounded-3xl shadow-2xl border border-stone-100 animate-in zoom-in-95 fade-in duration-300 flex flex-col items-center gap-4 min-w-[260px] cursor-default" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-0 z-40 flex items-center justify-center bg-stone-900/15 backdrop-blur-sm p-4 cursor-pointer" onClick={handleRetry}>
+             <div className="bg-white p-6 rounded-3xl shadow-2xl border border-stone-100 animate-in zoom-in-95 fade-in duration-200 flex flex-col items-center gap-4 min-w-[270px] cursor-default" onClick={(e) => e.stopPropagation()}>
                 <div className="text-red-500 font-black text-xl tracking-tight flex items-center gap-2">
                    <XCircle className="w-6 h-6" /> Run Failed
                 </div>
@@ -707,48 +735,27 @@ const TypingArea: React.FC<TypingAreaProps> = ({
              </div>
           </div>
         )}
-
-        <div className="absolute top-4 left-0 right-0 flex justify-center gap-2 z-30 select-none pointer-events-none">
-            {capsLock && (
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-orange-100 text-orange-600 rounded-full text-[10px] font-bold tracking-widest border border-orange-200 shadow-sm animate-pulse">
-                <Lock className="w-3 h-3" /> CAPS LOCK
-              </div>
-            )}
-            {isShiftPressed && (
-               <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-full text-[10px] font-bold tracking-widest border border-blue-100 shadow-sm">
-                <ArrowUp className="w-3 h-3" /> SHIFT
-              </div>
-            )}
-        </div>
-
-        <div className="absolute top-10 left-0 right-0 px-10 md:px-20 flex justify-between text-xs font-bold opacity-80 uppercase tracking-[0.2em] select-none font-sans z-10 text-stone-500">
-          <div className="flex gap-4">
-             <span>{quote.source}</span>
-             {settings.ghostEnabled && <span className="text-purple-300 flex items-center gap-1"><Ghost className="w-3.5 h-3.5"/> {ghostWpm > 0 ? `${ghostWpm} WPM` : 'Ready'}</span>}
-             {settings.readAheadLevel !== 'NONE' && <span className="text-frog-500 flex items-center gap-1"><EyeOff className="w-3.5 h-3.5"/> {settings.readAheadLevel}</span>}
-          </div>
-          <span className="text-right max-w-[200px] truncate">{quote.author}</span>
-        </div>
-
-        <div ref={textContainerRef} className={`font-mono tracking-wide break-words whitespace-pre-wrap mb-12 mt-10 relative z-10 outline-none select-none ${getTextColor()} ${getFontSizeClass()}`} onClick={handleFocus}>
-          <div className="absolute bg-frog-500 w-[3px] rounded-full transition-all duration-100 ease-out z-20 pointer-events-none caret-blink shadow-[0_0_10px_rgba(64,214,114,0.5)]"
-             style={{ left: caretPos.left - 1, top: caretPos.top + 2, height: caretPos.height - 4, opacity: caretPos.opacity }}
-          />
-          {renderText()}
-        </div>
-
-        <textarea ref={inputRef} value={input} onChange={handleChange} onBlur={handleBlur} onFocus={() => { setIsFocused(true); onInteract?.(); }}
-          onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} onPaste={(e) => e.preventDefault()} onCopy={(e) => e.preventDefault()} onDrop={(e) => e.preventDefault()}
-          className="absolute opacity-0 top-0 left-0 h-full w-full cursor-default resize-none" autoFocus={isFocused} disabled={isDisabled || status === GameStatus.COMPLETED || status === GameStatus.FAILED}
-        />
-
-
       </div>
-      
-      <div className="text-center mt-8 h-4 text-stone-400 text-xs font-medium tracking-wide transition-opacity duration-500 font-sans">
-        {status === GameStatus.FAILED ? <span className="text-red-400">{gameMode === 'HARDCORE' ? 'HARDCORE FAIL. 50% XP Penalty.' : 'Mistake made. Review your error above.'}</span> : 
-         status === GameStatus.COMPLETED ? <span className="text-frog-500">Perfect! Streak +1 {retryCount === 0 && sessionMistakes === 0 && "(Mastery Bonus!)"}</span> :
-         isFocused ? "Accuracy is paramount. One mistake restarts the quote." : ""}
+
+      {/* Single Minimal Centered Restart / Next Icon (just like reference screenshot) */}
+      <div className="mt-10 flex flex-col items-center gap-3">
+        <button
+          type="button"
+          onClick={() => (onRequestNewQuote ? onRequestNewQuote() : handleRetry())}
+          aria-label="New quote"
+          title="New quote"
+          className="p-2.5 rounded-full text-stone-400 hover:text-frog-500 transition-colors focus:outline-none focus:ring-2 focus:ring-frog-400"
+        >
+          <RotateCcw className="w-5 h-5" />
+        </button>
+
+        <div className="h-4 text-xs font-medium text-stone-400/90 text-center lowercase select-none">
+          {!isFocused && status !== GameStatus.COMPLETED && status !== GameStatus.FAILED
+            ? 'click or type to start'
+            : isPerfectMasterPotential && status === GameStatus.PLAYING
+              ? 'perfect run · 1.5x bonus'
+              : ''}
+        </div>
       </div>
     </div>
   );

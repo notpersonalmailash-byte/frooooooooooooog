@@ -124,8 +124,8 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
       </div>
 
       {/* Multi-color Full Evolution Bar */}
-      <div className="relative w-full h-4">
-        <div className="absolute bottom-0 left-0 right-0 h-2.5 flex rounded-full overflow-hidden bg-stone-200/60 shadow-inner">
+      <div className="relative w-full h-3.5">
+        <div className="absolute bottom-0 left-0 right-0 h-1.5 flex rounded-full overflow-hidden bg-stone-200/50">
           {LEVELS.map((level, idx) => {
             const isPassed = idx < currentLevelIndex;
             const isCurrent = idx === currentLevelIndex;
@@ -139,8 +139,8 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
                   isPassed
                     ? 'opacity-100'
                     : isCurrent
-                      ? 'opacity-100 ring-1 ring-inset ring-white/80'
-                      : 'opacity-55 hover:opacity-90'
+                      ? 'opacity-100'
+                      : 'opacity-45 hover:opacity-85'
                 }`}
                 title={`${level.name} · ${level.minXP} XP · ${level.requiredWpm} WPM`}
               />
@@ -149,32 +149,32 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
         </div>
 
         <div
-          className="absolute bottom-0.5 z-10 flex flex-col items-center justify-end pointer-events-none transition-all duration-500 ease-out"
+          className="absolute bottom-0 z-10 flex flex-col items-center justify-end pointer-events-none transition-all duration-500 ease-out"
           style={{
             left: `${globalProgress}%`,
             transform: 'translateX(-50%)',
           }}
         >
-          <span className="text-xs leading-none filter drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]">
+          <span className="text-[11px] leading-none mb-0.5">
             🐸
           </span>
         </div>
       </div>
 
       {/* Only evolution names under the bar */}
-      <div className="flex items-center gap-x-3 gap-y-1 flex-wrap mt-1.5 px-0.5">
+      <div className="flex items-center justify-center gap-x-3 gap-y-1 flex-wrap mt-2 px-0.5">
         {TIER_SUMMARY.map((t) => {
           const isCurrentTier = currentLevel.tier === t.tier;
           return (
             <span
               key={t.tier}
               title={`${t.tier}: ${t.minXP} XP · ${t.requiredWpm} WPM`}
-              className={`inline-flex items-center gap-1 text-[10px] leading-none whitespace-nowrap ${
-                isCurrentTier ? 'font-extrabold' : 'font-semibold text-stone-500'
+              className={`inline-flex items-center gap-1 text-[10px] leading-none whitespace-nowrap lowercase ${
+                isCurrentTier ? 'font-extrabold' : 'font-medium text-stone-400'
               }`}
             >
               <span
-                className={`inline-block w-2 h-2 rounded-sm shrink-0 ${isCurrentTier ? 'ring-1 ring-offset-1 ring-stone-400' : ''}`}
+                className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${isCurrentTier ? 'ring-1 ring-offset-1 ring-stone-300' : 'opacity-80'}`}
                 style={{ backgroundColor: t.color }}
                 aria-hidden="true"
               />

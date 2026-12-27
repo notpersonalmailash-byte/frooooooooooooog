@@ -15,7 +15,7 @@ import { fetchQuotes, getTotalQuotes } from './services/quoteService';
 import { getCurrentLevel, getNextLevel, getAverageWPM, calculateCoins, LEVELS, TIER_COLOR_MAP } from './utils/gameLogic';
 import { hydrateMistakeRecords, recordMistakeEntry } from './utils/mistakeEngine';
 import { soundEngine } from './utils/soundEngine';
-import { Loader2, Settings as SettingsIcon, Music, BookOpen, Eraser, Palette, Brain, Zap, Lock, RotateCcw, ShieldAlert, User, HelpCircle, Coins, ChevronDown } from 'lucide-react';
+import { Loader2, Settings as SettingsIcon, Music, BookOpen, Eraser, Palette, Brain, ShieldAlert, User, HelpCircle, Coins, ChevronDown } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { THEMES } from './data/themes';
 import { RadioStation } from './data/radioStations';
@@ -107,9 +107,6 @@ const App: React.FC = () => {
   });
 
   const activeFestival = React.useMemo(() => getActiveFestival(), []);
-  const [festivalBannerDismissed, setFestivalBannerDismissed] = useState<boolean>(
-    () => !!activeFestival && localStorage.getItem('frogType_dismissedFestival') === activeFestival.id
-  );
 
   // Automatically apply the active festival's free theme & music once per festival window
   useEffect(() => {
@@ -305,6 +302,7 @@ const App: React.FC = () => {
     return true;
   }, [coins, unlockedStations]);
 
+  const activeTheme = THEMES.find(t => t.id === settings.themeId) || THEMES[0];
   const isLocked = !!pendingWordDrill;
   const avgWpmVal = getAverageWPM(wpmHistory);
   
@@ -407,184 +405,149 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className={`min-h-screen flex flex-col bg-transparent text-stone-800 font-sans selection:bg-frog-200 transition-colors duration-1000 ${isLocked ? 'bg-stone-100' : ''}`}>
-      <div className={`sticky top-0 z-40 bg-stone-50/95 backdrop-blur-md border-b border-stone-200/70 transition-all ${isLocked ? 'opacity-40 grayscale pointer-events-none' : ''}`}>
-        <header className="px-4 sm:px-6 py-3">
-          <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-3">
+    <div className={`min-h-screen flex flex-col bg-transparent text-stone-700 font-sans selection:bg-frog-200 transition-colors duration-700 ${isLocked ? 'opacity-95' : ''}`}>
+      {/* Minimal Top Bar + Seamless Frog Evolution Bar */}
+      <div className={`w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-5 pb-2 transition-all ${isLocked ? 'opacity-30 grayscale pointer-events-none' : ''}`}>
+        <header className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-5 sm:gap-7 min-w-0">
             <button
               type="button"
               onClick={() => setGameMode('QUOTES')}
-              className="text-xl font-black text-frog-500 tracking-tight flex items-center gap-2 select-none whitespace-nowrap shrink-0 rounded-xl px-1 py-0.5 focus:outline-none focus:ring-2 focus:ring-frog-400"
+              className="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2 select-none whitespace-nowrap shrink-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-frog-400"
               title="Back to Quotes Mode"
             >
-              <span className="text-2xl drop-shadow-sm">🐸</span>
-              <span>Frog Type</span>
+              <span className="text-xl leading-none" aria-hidden="true">🐸</span>
+              <span className="text-stone-800 lowercase">frogtype</span>
             </button>
-            <nav aria-label="Primary" className="flex items-center gap-1 sm:gap-2">
-               <button
-                 type="button"
-                 onClick={() => setGameMode('DRILL')}
-                 className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 ${
-                   gameMode === 'DRILL'
-                     ? 'text-frog-700 bg-frog-50 shadow-sm ring-1 ring-frog-200'
-                     : 'text-stone-600 hover:bg-stone-100'
-                 }`}
-                 title="Practice Mistakes"
-               >
-                 <Brain className="w-4 h-4" />
-                 <span>Mistakes</span>
-                 {mistakePool.length > 0 && (
-                   <span className={`font-mono tabular-nums text-xs font-extrabold ${gameMode === 'DRILL' ? 'text-frog-700' : 'text-red-500'}`}>
-                     {mistakePool.length}
-                   </span>
-                 )}
-               </button>
 
-               <button
-                 type="button"
-                 onClick={() => setIsMusicOpen(true)}
-                 className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 transition-all rounded-xl text-sm font-bold whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 ${
-                   isMusicOpen || settings.musicConfig.source !== 'NONE'
-                     ? 'text-frog-700 bg-frog-50 shadow-sm ring-1 ring-frog-200'
-                     : 'text-stone-600 hover:bg-stone-100'
-                 }`}
-                 title="Music Player"
-               >
-                 <Music className="w-4 h-4" />
-                 <span>Music</span>
-               </button>
+            <nav aria-label="Primary" className="flex items-center gap-1 sm:gap-4 text-xs sm:text-sm font-semibold">
+              <button
+                type="button"
+                onClick={() => setGameMode('DRILL')}
+                className={`flex items-center gap-1.5 py-1.5 px-2 rounded-lg transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 ${
+                  gameMode === 'DRILL'
+                    ? 'text-frog-600'
+                    : 'text-stone-400 hover:text-frog-600'
+                }`}
+                title="Mistakes"
+              >
+                <Brain className="w-4 h-4" />
+                <span className="hidden sm:inline">mistakes</span>
+                {mistakePool.length > 0 && (
+                  <span className={`font-mono tabular-nums text-[11px] font-bold ${gameMode === 'DRILL' ? 'text-frog-600' : 'text-red-400'}`}>
+                    {mistakePool.length}
+                  </span>
+                )}
+              </button>
 
-               <button
-                 type="button"
-                 onClick={() => setIsThemeOpen(true)}
-                 className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 transition-all rounded-xl text-sm font-bold whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 ${
-                   isThemeOpen
-                     ? 'text-frog-700 bg-frog-50 shadow-sm ring-1 ring-frog-200'
-                     : 'text-stone-600 hover:bg-stone-100'
-                 }`}
-                 title="Themes"
-               >
-                 <Palette className="w-4 h-4" />
-                 <span>Themes</span>
-               </button>
+              <button
+                type="button"
+                onClick={() => setIsMusicOpen(true)}
+                className={`flex items-center gap-1.5 py-1.5 px-2 rounded-lg transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 ${
+                  isMusicOpen || settings.musicConfig.source !== 'NONE'
+                    ? 'text-frog-600'
+                    : 'text-stone-400 hover:text-frog-600'
+                }`}
+                title="Music"
+              >
+                <Music className="w-4 h-4" />
+                <span className="hidden sm:inline">music</span>
+              </button>
 
-               {/* More Dropdown */}
-               <div className="relative group">
+              <button
+                type="button"
+                onClick={() => setIsThemeOpen(true)}
+                className={`flex items-center gap-1.5 py-1.5 px-2 rounded-lg transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 ${
+                  isThemeOpen
+                    ? 'text-frog-600'
+                    : 'text-stone-400 hover:text-frog-600'
+                }`}
+                title="Themes"
+              >
+                <Palette className="w-4 h-4" />
+                <span className="hidden sm:inline">themes</span>
+              </button>
+
+              {/* More Dropdown */}
+              <div className="relative group">
+                <button
+                  type="button"
+                  className="flex items-center gap-0.5 py-1.5 px-2 rounded-lg text-stone-400 hover:text-frog-600 transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400"
+                  aria-haspopup="menu"
+                >
+                  <span>more</span>
+                  <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+                </button>
+                <div className="absolute top-full left-0 sm:right-0 sm:left-auto mt-1 w-44 bg-white/95 backdrop-blur-md border border-stone-200/80 rounded-xl shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all flex flex-col p-1 z-50">
                   <button
                     type="button"
-                    className="flex items-center gap-1 px-3 sm:px-4 py-2 rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-100 transition-all whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400"
-                    aria-haspopup="menu"
+                    onClick={() => setGameMode('QUOTES')}
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-frog-400 ${
+                      gameMode === 'QUOTES' ? 'bg-frog-50 text-frog-700' : 'text-stone-600 hover:bg-stone-50 hover:text-stone-800'
+                    }`}
                   >
-                    <span>More</span>
-                    <ChevronDown className="w-4 h-4 opacity-70" />
+                    <BookOpen className="w-3.5 h-3.5" /> Quotes Mode
                   </button>
-                  <div className="absolute top-full right-0 mt-1 w-48 bg-white border border-stone-200 rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all flex flex-col p-1 z-50">
-                    <button
-                      type="button"
-                      onClick={() => setGameMode('QUOTES')}
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-frog-400 ${
-                        gameMode === 'QUOTES' ? 'bg-frog-50 text-frog-700' : 'text-stone-600 hover:bg-stone-50 hover:text-stone-800'
-                      }`}
-                    >
-                      <BookOpen className="w-4 h-4" /> Quotes Mode
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsStatsOpen(true)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-600 hover:bg-stone-50 hover:text-stone-800 transition-all focus:outline-none focus:ring-2 focus:ring-frog-400"
-                    >
-                      <User className="w-4 h-4" /> User Stats
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsHelpOpen(true)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-600 hover:bg-stone-50 hover:text-stone-800 transition-all focus:outline-none focus:ring-2 focus:ring-frog-400"
-                    >
-                      <HelpCircle className="w-4 h-4" /> Help
-                    </button>
-                    <div className="h-px bg-stone-100 w-full my-1"></div>
-                    <button
-                      type="button"
-                      onClick={() => setIsSettingsOpen(true)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bold text-stone-600 hover:bg-stone-50 hover:text-stone-800 transition-all focus:outline-none focus:ring-2 focus:ring-frog-400"
-                    >
-                      <SettingsIcon className="w-4 h-4" /> Settings
-                    </button>
-                  </div>
-               </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsStatsOpen(true)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-stone-600 hover:bg-stone-50 hover:text-stone-800 transition-colors focus:outline-none focus:ring-2 focus:ring-frog-400"
+                  >
+                    <User className="w-3.5 h-3.5" /> User Stats
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsHelpOpen(true)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-stone-600 hover:bg-stone-50 hover:text-stone-800 transition-colors focus:outline-none focus:ring-2 focus:ring-frog-400"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5" /> Help
+                  </button>
+                  <div className="h-px bg-stone-100 w-full my-1" />
+                  <button
+                    type="button"
+                    onClick={() => setIsSettingsOpen(true)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-stone-600 hover:bg-stone-50 hover:text-stone-800 transition-colors focus:outline-none focus:ring-2 focus:ring-frog-400"
+                  >
+                    <SettingsIcon className="w-3.5 h-3.5" /> Settings
+                  </button>
+                </div>
+              </div>
             </nav>
+          </div>
+
+          {/* Quiet Right Stats Cluster */}
+          <div className="flex items-center gap-4 shrink-0 text-xs font-mono tabular-nums text-stone-400">
+            <span className="inline-flex items-center gap-1 text-stone-500" title="Coins">
+              <Coins className="w-3.5 h-3.5 text-amber-500/80" />
+              {coins}
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsStatsOpen(true)}
+              className="hidden sm:inline-flex items-center gap-1.5 hover:text-frog-600 transition-colors focus:outline-none focus:ring-2 focus:ring-frog-400 rounded px-1"
+              title="Profile & Stats"
+            >
+              <User className="w-3.5 h-3.5" />
+              <span>{userName.toLowerCase()}</span>
+              <span className="text-stone-400">·</span>
+              <span>{masteredQuotes.length}/{getTotalQuotes()}</span>
+            </button>
           </div>
         </header>
 
-        {/* Top Evolution Progress & Level-Up Tips Strip */}
-        <div className="border-t border-stone-200/50 px-4 sm:px-6 py-2">
-          <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-4 sm:gap-6">
-            <div className="flex-1 min-w-0">
-              <ProgressBar
-                xp={userXP}
-                avgWpm={avgWpmVal}
-                mistakeCount={mistakePool.length}
-                onDrillClick={() => setGameMode('DRILL')}
-              />
-            </div>
-            <div className="flex items-center gap-4 sm:gap-6 shrink-0 border-l border-stone-200/70 pl-4 sm:pl-6">
-              <div className="flex flex-col leading-tight">
-                <span className="text-[10px] font-semibold text-stone-400">Coins</span>
-                <span className="font-mono tabular-nums font-bold text-sm text-amber-600 flex items-center gap-1">
-                  <Coins className="w-3.5 h-3.5 text-amber-500" />
-                  {coins}
-                </span>
-              </div>
-              <div className="hidden sm:flex flex-col leading-tight">
-                <span className="text-[10px] font-semibold text-stone-400">Mastered</span>
-                <span className="font-mono tabular-nums font-bold text-sm text-frog-600">
-                  {masteredQuotes.length} / {getTotalQuotes()}
-                </span>
-              </div>
-              <div className="hidden sm:flex flex-col leading-tight">
-                <span className="text-[10px] font-semibold text-stone-400">Streak</span>
-                <span className="font-mono tabular-nums font-bold text-sm text-orange-600">
-                  {streak}
-                </span>
-              </div>
-            </div>
-          </div>
+        {/* Centered Minimal Frog Evolution Bar (sits directly on themed canvas) */}
+        <div className="max-w-[760px] mx-auto pt-4 pb-1">
+          <ProgressBar
+            xp={userXP}
+            avgWpm={avgWpmVal}
+            mistakeCount={mistakePool.length}
+            onDrillClick={() => setGameMode('DRILL')}
+          />
         </div>
       </div>
 
-      <main className="flex-grow flex flex-col items-center justify-center p-6 relative">
-        {activeFestival && !festivalBannerDismissed && !pendingWordDrill && (
-          <div className="mb-4 px-4 py-2 rounded-xl bg-white/85 border border-stone-200/80 shadow-sm flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold text-stone-700 max-w-2xl">
-            <span>{activeFestival.emoji}</span>
-            <span>{activeFestival.greeting}</span>
-            <button
-              type="button"
-              onClick={() => setIsMusicOpen(true)}
-              className="text-frog-600 hover:underline whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 rounded px-0.5"
-            >
-              Music
-            </button>
-            <span className="text-stone-300" aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => setIsThemeOpen(true)}
-              className="text-frog-600 hover:underline whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 rounded px-0.5"
-            >
-              Themes
-            </button>
-            <button
-              type="button"
-              aria-label="Dismiss festival notice"
-              onClick={() => {
-                setFestivalBannerDismissed(true);
-                localStorage.setItem('frogType_dismissedFestival', activeFestival.id);
-              }}
-              className="text-stone-400 hover:text-stone-600 ml-0.5 focus:outline-none focus:ring-2 focus:ring-stone-300 rounded px-1"
-            >
-              ×
-            </button>
-          </div>
-        )}
+      {/* Centered Open Typing Stage */}
+      <main className="flex-grow flex flex-col items-center justify-center px-5 sm:px-8 py-6 relative">
         {pendingWordDrill ? (
             <StrictWordDrill
               drill={pendingWordDrill}
@@ -593,6 +556,33 @@ const App: React.FC = () => {
             />
         ) : renderGameMode()}
       </main>
+
+      {/* Quiet Bottom Bar: Festival indicator + Quick Theme Switcher */}
+      <footer className={`w-full max-w-[1160px] mx-auto px-5 sm:px-8 py-4 flex items-center justify-between gap-4 text-xs text-stone-400 transition-all ${isLocked ? 'opacity-20 pointer-events-none' : ''}`}>
+        <div className="flex items-center gap-3 min-w-0">
+          {activeFestival && (
+            <button
+              type="button"
+              onClick={() => setIsMusicOpen(true)}
+              className="inline-flex items-center gap-1.5 hover:text-frog-600 transition-colors truncate focus:outline-none focus:ring-2 focus:ring-frog-400 rounded px-1"
+              title={activeFestival.greeting}
+            >
+              <span>{activeFestival.emoji}</span>
+              <span className="lowercase">{activeFestival.name}</span>
+              <span className="opacity-60 hidden sm:inline">· free music &amp; theme</span>
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsThemeOpen(true)}
+          className="inline-flex items-center gap-1.5 hover:text-frog-600 transition-colors whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 rounded px-1"
+          title="Change theme"
+        >
+          <Palette className="w-3.5 h-3.5" />
+          <span className="lowercase">{activeTheme.name}</span>
+        </button>
+      </footer>
 
       <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} settings={settings} setSettings={setSettings} />
       <ThemeModal
