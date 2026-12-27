@@ -595,7 +595,18 @@ const TypingArea: React.FC<TypingAreaProps> = ({
           onChange={handleChange}
           onBlur={handleBlur}
           onFocus={() => { setIsFocused(true); onInteract?.(); }}
-          onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+            } else if ((e.key === 'Tab' && !e.shiftKey) || e.key === 'Escape') {
+              e.preventDefault();
+              if (onRequestNewQuote) {
+                onRequestNewQuote();
+              } else {
+                handleRetry();
+              }
+            }
+          }}
           onPaste={(e) => e.preventDefault()}
           onCopy={(e) => e.preventDefault()}
           onDrop={(e) => e.preventDefault()}
@@ -606,7 +617,7 @@ const TypingArea: React.FC<TypingAreaProps> = ({
         />
 
         {status === GameStatus.COMPLETED && (
-          <div className="fixed inset-0 z-40 flex items-center justify-center bg-stone-900/15 backdrop-blur-sm p-4 cursor-pointer" onClick={handleNext}>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/15 backdrop-blur-sm p-4 cursor-pointer" onClick={handleNext}>
              <div className="bg-white/95 backdrop-blur-md p-8 rounded-3xl shadow-2xl border border-stone-200 animate-in zoom-in-95 fade-in duration-200 flex flex-col items-center gap-6 min-w-[290px] cursor-default" onClick={(e) => e.stopPropagation()}>
                 <div className="text-frog-500 font-black text-xl tracking-tight flex items-center gap-2">
                    <CompletionIcon className="w-6 h-6" /> {completionTitle}
@@ -641,7 +652,7 @@ const TypingArea: React.FC<TypingAreaProps> = ({
         )}
 
         {status === GameStatus.FAILED && (
-          <div className="fixed inset-0 z-40 flex items-center justify-center bg-stone-900/15 backdrop-blur-sm p-4 cursor-pointer" onClick={handleRetry}>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/15 backdrop-blur-sm p-4 cursor-pointer" onClick={handleRetry}>
              <div className="bg-white p-6 rounded-3xl shadow-2xl border border-stone-100 animate-in zoom-in-95 fade-in duration-200 flex flex-col items-center gap-4 min-w-[270px] cursor-default" onClick={(e) => e.stopPropagation()}>
                 <div className="text-red-500 font-black text-xl tracking-tight flex items-center gap-2">
                    <XCircle className="w-6 h-6" /> Run Failed
@@ -684,8 +695,8 @@ const TypingArea: React.FC<TypingAreaProps> = ({
         <button
           type="button"
           onClick={() => (onRequestNewQuote ? onRequestNewQuote() : handleRetry())}
-          aria-label="New quote"
-          title="New quote"
+          aria-label="New quote (Tab)"
+          title="New quote (Tab)"
           className="p-2.5 rounded-full text-stone-400 hover:text-frog-500 transition-colors focus:outline-none focus:ring-2 focus:ring-frog-400"
         >
           <RotateCcw className="w-5 h-5" />

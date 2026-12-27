@@ -52,11 +52,11 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
       title: "Play Your Way",
       subtitle: "Choose your own challenge.",
       content: (
-        <div className="flex gap-4 items-start bg-orange-50 p-4 rounded-xl border border-orange-100 mt-4 text-left">
-           <div className="bg-orange-200 text-orange-600 p-2 rounded-lg mt-1"><Zap className="w-5 h-5" /></div>
+        <div className="flex gap-4 items-start bg-frog-50 p-4 rounded-xl border border-frog-100 mt-4 text-left">
+           <div className="bg-frog-200 text-frog-700 p-2 rounded-lg mt-1"><Zap className="w-5 h-5" /></div>
            <div>
-              <h3 className="font-bold text-sm text-stone-800">3. Modes & Drills</h3>
-              <p className="text-xs text-stone-600">Choose between relaxing <b>Quotes Mode</b> or target your weak points with <b>Drill Mistakes</b>. Your mistakes are recorded!</p>
+              <h3 className="font-bold text-sm text-stone-800">3. Mistake Lab &amp; Drills</h3>
+              <p className="text-xs text-stone-600">Type quotes to earn XP and <b>Coins</b>. Clear your weak words in <b>mistakes</b> whenever you are ready to evolve!</p>
            </div>
         </div>
       )
@@ -66,7 +66,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-sm animate-in fade-in duration-300">
       <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-sm overflow-hidden flex flex-col p-6 text-center relative border-4 border-frog-400">
-        <button onClick={onClose} className="absolute top-4 right-4 text-stone-400 hover:text-stone-600 bg-stone-100 rounded-full p-1.5 transition-colors">
+        <button type="button" onClick={onClose} aria-label="Close welcome" className="absolute top-4 right-4 text-stone-400 hover:text-stone-600 bg-stone-100 rounded-full p-1.5 transition-colors focus:outline-none focus:ring-2 focus:ring-frog-400">
           <X className="w-4 h-4" />
         </button>
         
@@ -92,11 +92,11 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
            )}
            
            {slide < SLIDES.length - 1 ? (
-             <button ref={primaryBtnRef} type="button" onClick={() => setSlide(s => s + 1)} className="flex-1 flex items-center justify-center gap-2 py-3 bg-frog-500 hover:bg-green-500 text-white rounded-xl font-bold text-sm shadow-md transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-frog-600 focus:ring-offset-2">
+             <button ref={primaryBtnRef} type="button" onClick={() => setSlide(s => s + 1)} className="flex-1 flex items-center justify-center gap-2 py-3 bg-frog-500 hover:bg-frog-600 text-white rounded-xl font-bold text-sm shadow-md transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-frog-400 focus:ring-offset-2">
                 Next <ChevronRight className="w-4 h-4" />
              </button>
            ) : (
-             <button ref={primaryBtnRef} type="button" onClick={onClose} className="flex-1 flex items-center justify-center gap-2 py-3 bg-frog-600 hover:bg-green-500 text-white rounded-xl font-bold text-sm shadow-lg shadow-frog-200 transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-frog-600 focus:ring-offset-2">
+             <button ref={primaryBtnRef} type="button" onClick={onClose} className="flex-1 flex items-center justify-center gap-2 py-3 bg-frog-500 hover:bg-frog-600 text-white rounded-xl font-bold text-sm shadow-lg shadow-frog-200 transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-frog-400 focus:ring-offset-2">
                 Start Typing <PlayCircle className="w-4 h-4" />
              </button>
            )}

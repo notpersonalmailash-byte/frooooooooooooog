@@ -20,6 +20,16 @@ interface MusicPlayerProps {
 
 const TIER_ORDER = ['Egg', 'Tadpole', 'Polliwog', 'Froglet', 'Hopper', 'Tree Frog', 'Bullfrog', 'Frog Sage'];
 
+const VISUALIZER_BARS: { height: number; duration: number }[] = [
+  { height: 28, duration: 0.65 }, { height: 52, duration: 0.85 }, { height: 38, duration: 0.55 },
+  { height: 70, duration: 0.95 }, { height: 44, duration: 0.72 }, { height: 62, duration: 0.6 },
+  { height: 30, duration: 0.88 }, { height: 76, duration: 0.68 }, { height: 48, duration: 0.9 },
+  { height: 66, duration: 0.58 }, { height: 40, duration: 0.82 }, { height: 72, duration: 0.7 },
+  { height: 34, duration: 0.94 }, { height: 58, duration: 0.62 }, { height: 46, duration: 0.86 },
+  { height: 68, duration: 0.74 }, { height: 32, duration: 0.66 }, { height: 54, duration: 0.92 },
+  { height: 42, duration: 0.64 }, { height: 60, duration: 0.78 },
+];
+
 const BACKGROUND_PRESETS = [
     { id: 'RAIN', name: 'Rainy Pond', icon: <CloudRain className="w-4 h-4 text-blue-400" /> },
     { id: 'FOREST', name: 'Morning Forest', icon: <Trees className="w-4 h-4 text-emerald-500" /> },
@@ -194,14 +204,14 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
          <div className="w-full h-20 bg-stone-900 rounded-xl flex flex-col items-center justify-center relative overflow-hidden shadow-inner ring-1 ring-stone-800">
             {/* Simple CSS animation for visualizer */}
             <div className="absolute inset-0 opacity-20 flex items-end justify-center gap-0.5 pb-1">
-                {[...Array(20)].map((_, i) => (
-                    <div 
-                      key={i} 
-                      className="w-1 bg-frog-green rounded-t-sm animate-pulse" 
-                      style={{ 
-                          height: `${20 + Math.random() * 60}%`,
-                          animationDuration: `${0.3 + Math.random() * 0.7}s`
-                      }} 
+                {VISUALIZER_BARS.map((bar, i) => (
+                    <div
+                      key={i}
+                      className="w-1 bg-frog-green rounded-t-sm animate-pulse"
+                      style={{
+                        height: `${bar.height}%`,
+                        animationDuration: `${bar.duration}s`,
+                      }}
                     />
                 ))}
             </div>
@@ -321,7 +331,7 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
                  step="0.01" 
                  value={settings.ambientVolume}
                  onChange={handleAmbientVolumeChange}
-                 className="w-full h-1.5 bg-stone-100 rounded-lg appearance-none cursor-pointer accent-frog-green hover:accent-green-500"
+                 className="w-full h-1.5 bg-stone-100 rounded-lg appearance-none cursor-pointer accent-frog-green hover:accent-frog-600"
                />
             </div>
           )}

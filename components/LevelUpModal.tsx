@@ -104,18 +104,18 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({ newLevel, prevLevelN
              <Sparkles className="w-4 h-4 text-orange-400" /> New Unlocks
            </h4>
            <div className="space-y-4">
-               <div className="flex items-center gap-3">
-                  <div className="p-2 bg-purple-100 text-purple-600 rounded-lg"><Palette className="w-5 h-5"/></div>
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-frog-100 text-frog-600 rounded-lg"><Palette className="w-5 h-5"/></div>
                   <div>
                       <div className="font-bold text-stone-800">New Color Themes</div>
-                      <div className="text-xs text-stone-500">Check the Themes menu to see {newLevel.name} colors!</div>
+                      <div className="text-xs text-stone-500">Check the theme tab in the bottom-right corner for {newLevel.name} palettes!</div>
                   </div>
                </div>
                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-blue-100 text-blue-600 rounded-lg"><Radio className="w-5 h-5"/></div>
+                  <div className="p-2 bg-frog-100 text-frog-600 rounded-lg"><Radio className="w-5 h-5"/></div>
                   <div>
                       <div className="font-bold text-stone-800">New Music Stations</div>
-                      <div className="text-xs text-stone-500">More radio stations are now available in the Music tab!</div>
+                      <div className="text-xs text-stone-500">Check the music tab in the bottom-left corner for newly unlocked stations!</div>
                   </div>
                </div>
            </div>

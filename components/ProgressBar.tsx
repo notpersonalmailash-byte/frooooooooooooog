@@ -169,12 +169,21 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
       <div className="flex w-full mt-1.5">
         {TIER_SUMMARY.map((t) => {
           const isCurrentTier = currentLevel.tier === t.tier;
+          const shortMobileLabel =
+            t.tier === 'Tree Frog'
+              ? 'tree'
+              : t.tier === 'Frog Sage'
+                ? 'sage'
+                : t.tier === 'Bullfrog'
+                  ? 'bull'
+                  : t.tier;
+
           return (
             <div
               key={t.tier}
               style={{ flex: `${t.count} 1 0%` }}
               title={`${t.tier}: ${t.minXP} XP · ${t.requiredWpm} WPM`}
-              className="min-w-0 flex items-start justify-center px-0.5"
+              className="min-w-0 flex items-start justify-center px-0.5 overflow-hidden"
             >
               <span
                 style={{ color: t.color }}
@@ -182,7 +191,8 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
                   isCurrentTier ? 'font-extrabold opacity-100' : 'font-semibold opacity-65'
                 }`}
               >
-                {t.tier}
+                <span className="sm:hidden">{shortMobileLabel}</span>
+                <span className="hidden sm:inline">{t.tier}</span>
               </span>
             </div>
           );
