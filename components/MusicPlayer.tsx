@@ -3,8 +3,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MusicConfig, MusicSource, Settings } from '../types';
 import { getCurrentLevel, LEVELS } from '../utils/gameLogic';
 import { RADIO_STATIONS, RadioStation } from '../data/radioStations';
+import { Festival, FESTIVALS } from '../data/festivals';
 import { X, Music, Disc, Youtube, Radio, Sparkles, Wind, Waves, Guitar, Drum, Rocket, Volume2, Power, AudioWaveform, Lock, CloudRain, Trees, Coins } from 'lucide-react';
 import { soundEngine } from '../utils/soundEngine';
+import { ConfirmPurchaseModal } from './ConfirmPurchaseModal';
 
 interface MusicPlayerProps {
   isOpen: boolean;
@@ -15,6 +17,7 @@ interface MusicPlayerProps {
   coins: number;
   unlockedStations: string[];
   onUnlockStation: (station: RadioStation) => boolean;
+  activeFestival: Festival | null;
 }
 
 const TIER_ORDER = ['Egg', 'Tadpole', 'Polliwog', 'Froglet', 'Hopper', 'Tree Frog', 'Bullfrog', 'Frog Sage'];
@@ -41,11 +44,37 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
   coins,
   unlockedStations,
   onUnlockStation,
+  activeFestival,
 }) => {
   const [activeTab, setActiveTab] = useState<'BACKGROUND' | 'RADIO'>('BACKGROUND');
   const [notice, setNotice] = useState<string | null>(null);
+  const [pendingStation, setPendingStation] = useState<RadioStation | null>(null);
   const { musicConfig } = settings;
   const containerRef = useRef<HTMLDivElement>(null);
+
+  interface AmbientPreset {
+    id: string;
+    name: string;
+    icon: React.ReactNode;
+    festivalId?: string;
+    festivalName?: string;
+  }
+
+  const FESTIVAL_AMBIENT_PRESETS: AmbientPreset[] = FESTIVALS.map((f) => ({
+    id: f.ambientPresetId,
+    name: f.ambientPresetName,
+    festivalId: f.id,
+    festivalName: f.name,
+    icon: <span className="text-sm leading-none">{f.emoji}</span>,
+  }));
+
+  const orderedAmbientPresets: AmbientPreset[] = activeFestival
+    ? [
+        ...FESTIVAL_AMBIENT_PRESETS.filter((p) => p.festivalId === activeFestival.id),
+        ...BACKGROUND_PRESETS,
+        ...FESTIVAL_AMBIENT_PRESETS.filter((p) => p.festivalId !== activeFestival.id),
+      ]
+    : [...BACKGROUND_PRESETS, ...FESTIVAL_AMBIENT_PRESETS];
 
   const currentLevel = getCurrentLevel(userXP);
   const currentTierIndex = TIER_ORDER.indexOf(currentLevel.tier);
@@ -53,6 +82,7 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
   // Close when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      if (pendingStation) return;
       if (isOpen && containerRef.current && !containerRef.current.contains(event.target as Node)) {
         onClose();
       }
@@ -62,7 +92,7 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, pendingStation]);
 
   const handlePlay = (source: MusicSource, id: string) => {
     setSettings({
@@ -86,7 +116,13 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
     setSettings({ ...settings, ambientVolume: parseFloat(e.target.value) });
   };
 
+  const isStationFreeForFestival = (preset: RadioStation) => {
+    if (!activeFestival) return false;
+    return preset.festivalId === activeFestival.id || preset.id === activeFestival.freeRadioStationId;
+  };
+
   const isStationLocked = (preset: RadioStation) => {
+    if (isStationFreeForFestival(preset)) return false;
     if (unlockedStations.includes(preset.id)) return false;
     if (preset.minLevelName) {
       const requiredLevel = LEVELS.find((l) => l.name === preset.minLevelName);
@@ -105,16 +141,26 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
       return;
     }
     if (coins >= preset.coinCost) {
-      const ok = onUnlockStation(preset);
-      if (ok) {
-        soundEngine.playSuccess();
-        handlePlay(preset.type, preset.id);
-        setNotice(`Unlocked "${preset.name}" for ${preset.coinCost} coins!`);
-      }
+      setPendingStation(preset);
     } else {
       soundEngine.playError();
       const needed = preset.coinCost - coins;
       setNotice(`Need ${needed} more coin${needed === 1 ? '' : 's'} for "${preset.name}".`);
+    }
+  };
+
+  const handleConfirmStationPurchase = () => {
+    if (!pendingStation) return;
+    const preset = pendingStation;
+    setPendingStation(null);
+    const ok = onUnlockStation(preset);
+    if (ok) {
+      soundEngine.playSuccess();
+      handlePlay(preset.type, preset.id);
+      setNotice(`Unlocked "${preset.name}" for ${preset.coinCost} coins!`);
+    } else {
+      soundEngine.playError();
+      setNotice(`Not enough coins for "${preset.name}".`);
     }
   };
 
@@ -176,7 +222,7 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
 
     if (musicConfig.source === 'GENERATED') {
        // Visualizer for Generated Audio
-       const info = BACKGROUND_PRESETS.find(p => p.id === musicConfig.presetId);
+       const info = orderedAmbientPresets.find(p => p.id === musicConfig.presetId);
        return (
          <div className="w-full h-20 bg-stone-900 rounded-xl flex flex-col items-center justify-center relative overflow-hidden shadow-inner ring-1 ring-stone-800">
             {/* Simple CSS animation for visualizer */}
@@ -314,32 +360,51 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
           )}
 
           {/* Preset List */}
-          <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1 custom-scrollbar">
-             {activeTab === 'BACKGROUND' && BACKGROUND_PRESETS.map((preset) => (
-               <button
-                 key={preset.id}
-                 onClick={() => handlePlay('GENERATED', preset.id)}
-                 className={`w-full text-left px-3 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-between group
-                   ${musicConfig.source === 'GENERATED' && musicConfig.presetId === preset.id 
-                     ? 'bg-green-50 text-frog-green border border-green-100' 
-                     : 'bg-white hover:bg-stone-50 text-stone-600 border border-transparent hover:border-stone-200'
-                   }`}
-               >
-                 <div className="flex items-center gap-2">
-                    {preset.icon && <span className="opacity-70">{preset.icon}</span>}
-                    <span className="truncate">{preset.name}</span>
-                 </div>
-                 {musicConfig.source === 'GENERATED' && musicConfig.presetId === preset.id && (
-                   <div className="flex space-x-[2px] items-end h-3">
-                     <div className="w-[2px] bg-frog-green h-1 animate-[bounce_1s_infinite]" />
-                     <div className="w-[2px] bg-frog-green h-2 animate-[bounce_1.2s_infinite]" />
-                     <div className="w-[2px] bg-frog-green h-3 animate-[bounce_0.8s_infinite]" />
-                   </div>
-                 )}
-               </button>
-             ))}
+          <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1 custom-scrollbar">
+             {activeTab === 'BACKGROUND' && orderedAmbientPresets.map((preset) => {
+               const isFestivalPreset = !!preset.festivalId;
+               const isCurrentFestival = isFestivalPreset && activeFestival?.id === preset.festivalId;
+               const isPlaying = musicConfig.source === 'GENERATED' && musicConfig.presetId === preset.id;
 
-             {activeTab === 'RADIO' && RADIO_STATIONS.map((preset) => {
+               return (
+                 <button
+                   key={preset.id}
+                   type="button"
+                   onClick={() => handlePlay('GENERATED', preset.id)}
+                   className={`w-full text-left px-3 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-between gap-2 group focus:outline-none focus:ring-2 focus:ring-frog-400
+                     ${isPlaying
+                       ? 'bg-frog-50 text-frog-700 border border-frog-200'
+                       : isCurrentFestival
+                         ? 'bg-amber-50/70 hover:bg-amber-50 text-stone-800 border border-amber-200'
+                         : 'bg-white hover:bg-stone-50 text-stone-600 border border-transparent hover:border-stone-200'
+                     }`}
+                 >
+                   <div className="flex items-center gap-2 min-w-0">
+                      {preset.icon && <span className="opacity-90 shrink-0">{preset.icon}</span>}
+                      <div className="flex flex-col min-w-0">
+                        <span className="truncate">{preset.name}</span>
+                        {isFestivalPreset && (
+                          <span className="text-[10px] font-medium text-stone-500">
+                            {isCurrentFestival ? `Free for ${preset.festivalName}` : `${preset.festivalName} · Free`}
+                          </span>
+                        )}
+                      </div>
+                   </div>
+                   {isPlaying && (
+                     <div className="flex space-x-[2px] items-end h-3 shrink-0">
+                       <div className="w-[2px] bg-frog-500 h-1 animate-[bounce_1s_infinite]" />
+                       <div className="w-[2px] bg-frog-500 h-2 animate-[bounce_1.2s_infinite]" />
+                       <div className="w-[2px] bg-frog-500 h-3 animate-[bounce_0.8s_infinite]" />
+                     </div>
+                   )}
+                 </button>
+               );
+             })}
+
+             {activeTab === 'RADIO' && [...RADIO_STATIONS]
+               .sort((a, b) => Number(isStationFreeForFestival(b)) - Number(isStationFreeForFestival(a)))
+               .map((preset) => {
+               const freeForFestival = isStationFreeForFestival(preset);
                const locked = isStationLocked(preset);
                const canAfford = coins >= preset.coinCost;
                
@@ -348,24 +413,31 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
                    key={preset.id}
                    type="button"
                    onClick={() => handleStationClick(preset, locked)}
-                   className={`w-full text-left px-3 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-between group
+                   className={`w-full text-left px-3 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-between group focus:outline-none focus:ring-2 focus:ring-frog-400
                      ${locked
                        ? canAfford
                          ? 'bg-amber-50/70 text-stone-700 hover:bg-amber-50 border border-amber-200'
                          : 'bg-stone-50 text-stone-400 opacity-80 border border-transparent hover:border-stone-200'
                        : musicConfig.source === preset.type && musicConfig.presetId === preset.id 
-                         ? 'bg-green-50 text-frog-green border border-green-100' 
-                         : 'bg-white hover:bg-stone-50 text-stone-600 border border-transparent hover:border-stone-200'
+                         ? 'bg-frog-50 text-frog-700 border border-frog-200' 
+                         : freeForFestival
+                           ? 'bg-amber-50/70 hover:bg-amber-50 text-stone-800 border border-amber-200'
+                           : 'bg-white hover:bg-stone-50 text-stone-600 border border-transparent hover:border-stone-200'
                      }`}
                  >
                    <div className="flex items-center gap-2 min-w-0">
                       {locked ? <Lock className={`w-3.5 h-3.5 shrink-0 ${canAfford ? 'text-amber-600' : 'opacity-50'}`} /> : (
                          preset.type === 'YOUTUBE' ? <Youtube className="w-3.5 h-3.5 text-red-500 opacity-80 shrink-0" /> : 
                          preset.type === 'SUNO' ? <AudioWaveform className="w-3.5 h-3.5 text-stone-800 opacity-80 shrink-0" /> :
-                         <Disc className="w-3.5 h-3.5 text-frog-green opacity-80 shrink-0" />
+                         <Disc className="w-3.5 h-3.5 text-frog-500 opacity-80 shrink-0" />
                       )}
                       <div className="flex flex-col min-w-0">
                         <span className="truncate">{preset.name}</span>
+                        {freeForFestival && (
+                          <span className="text-[10px] text-amber-700 font-medium">
+                            {activeFestival?.emoji} Free for {activeFestival?.name}
+                          </span>
+                        )}
                         {locked && (
                           <span className="text-[10px] text-stone-500 font-normal tabular-nums flex items-center gap-1">
                             {preset.coinCost} coins · or {preset.minLevelName || preset.tier}
@@ -375,9 +447,9 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
                    </div>
                    {!locked && musicConfig.source === preset.type && musicConfig.presetId === preset.id && (
                      <div className="flex space-x-[2px] items-end h-3 shrink-0">
-                       <div className="w-[2px] bg-frog-green h-1 animate-[bounce_1s_infinite]" />
-                       <div className="w-[2px] bg-frog-green h-2 animate-[bounce_1.2s_infinite]" />
-                       <div className="w-[2px] bg-frog-green h-3 animate-[bounce_0.8s_infinite]" />
+                       <div className="w-[2px] bg-frog-500 h-1 animate-[bounce_1s_infinite]" />
+                       <div className="w-[2px] bg-frog-500 h-2 animate-[bounce_1.2s_infinite]" />
+                       <div className="w-[2px] bg-frog-500 h-3 animate-[bounce_0.8s_infinite]" />
                      </div>
                    )}
                  </button>
@@ -387,6 +459,16 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
 
         </div>
       </div>
+
+      <ConfirmPurchaseModal
+        isOpen={!!pendingStation}
+        itemName={pendingStation?.name || ''}
+        itemKind="music station"
+        cost={pendingStation?.coinCost || 0}
+        currentCoins={coins}
+        onCancel={() => setPendingStation(null)}
+        onConfirm={handleConfirmStationPurchase}
+      />
     </div>
   );
 };

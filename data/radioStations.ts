@@ -7,6 +7,7 @@ export interface RadioStation {
   tier: string;
   minLevelName?: string;
   coinCost: number;
+  festivalId?: string;
 }
 
 export const RADIO_STATIONS: RadioStation[] = [
@@ -35,6 +36,7 @@ export const RADIO_STATIONS: RadioStation[] = [
     type: "YOUTUBE",
     tier: "Tadpole",
     coinCost: 25,
+    festivalId: "CHRISTMAS",
   },
   {
     id: "4xDzrDKqGNo",

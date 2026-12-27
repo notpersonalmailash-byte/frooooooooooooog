@@ -19,6 +19,7 @@ import { Loader2, Settings as SettingsIcon, Music, BookOpen, Eraser, Palette, Br
 import confetti from 'canvas-confetti';
 import { THEMES } from './data/themes';
 import { RadioStation } from './data/radioStations';
+import { getActiveFestival } from './data/festivals';
 
 const App: React.FC = () => {
   const [userName, setUserName] = useState<string>(() => localStorage.getItem('frogType_userName') || 'Froggy');
@@ -36,10 +37,10 @@ const App: React.FC = () => {
   const [unlockedThemes, setUnlockedThemes] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('frogType_unlockedThemes');
-      const parsed = saved ? JSON.parse(saved) : ['CLASSIC', 'MATCHA'];
-      return Array.isArray(parsed) ? parsed : ['CLASSIC', 'MATCHA'];
+      const parsed = saved ? JSON.parse(saved) : ['EGG_STONE'];
+      return Array.isArray(parsed) ? parsed : ['EGG_STONE'];
     } catch {
-      return ['CLASSIC', 'MATCHA'];
+      return ['EGG_STONE'];
     }
   });
   const [unlockedStations, setUnlockedStations] = useState<string[]>(() => {
@@ -85,14 +86,36 @@ const App: React.FC = () => {
       readAheadLevel: 'NONE', 
       sfxEnabled: true,
       masterVolume: 1.0,
-      ambientVolume: 0.02, 
+      ambientVolume: 0.25, 
       musicConfig: { source: 'NONE', presetId: '' },
-      themeId: 'CLASSIC',
+      themeId: 'EGG_STONE',
       autoStartMusic: true,
       strictDrillEnabled: false, // Default to OFF for a more relaxed experience
+      autoFestivalEnabled: true,
       ...parsed
     };
   });
+
+  const activeFestival = React.useMemo(() => getActiveFestival(), []);
+  const [festivalBannerDismissed, setFestivalBannerDismissed] = useState<boolean>(
+    () => !!activeFestival && localStorage.getItem('frogType_dismissedFestival') === activeFestival.id
+  );
+
+  // Automatically apply the active festival's free theme & music once per festival window
+  useEffect(() => {
+    if (!settings.autoFestivalEnabled || !activeFestival) return;
+    const lastApplied = localStorage.getItem('frogType_lastAutoFestival');
+    if (lastApplied === activeFestival.id) return;
+    localStorage.setItem('frogType_lastAutoFestival', activeFestival.id);
+    setSettings((prev) => ({
+      ...prev,
+      themeId: activeFestival.themeId,
+      musicConfig: {
+        source: 'GENERATED',
+        presetId: activeFestival.ambientPresetId,
+      },
+    }));
+  }, [settings.autoFestivalEnabled, activeFestival]);
 
   const [currentQuote, setCurrentQuote] = useState<Quote | null>(null);
   const [quotesQueue, setQuotesQueue] = useState<Quote[]>([]);
@@ -550,6 +573,38 @@ const App: React.FC = () => {
       </div>
 
       <main className="flex-grow flex flex-col items-center justify-center p-6 relative">
+        {activeFestival && !festivalBannerDismissed && !pendingWordDrill && (
+          <div className="mb-4 px-4 py-2 rounded-xl bg-white/85 border border-stone-200/80 shadow-sm flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold text-stone-700 max-w-2xl">
+            <span>{activeFestival.emoji}</span>
+            <span>{activeFestival.greeting}</span>
+            <button
+              type="button"
+              onClick={() => setIsMusicOpen(true)}
+              className="text-frog-600 hover:underline whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 rounded px-0.5"
+            >
+              Music
+            </button>
+            <span className="text-stone-300" aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => setIsThemeOpen(true)}
+              className="text-frog-600 hover:underline whitespace-nowrap shrink-0 focus:outline-none focus:ring-2 focus:ring-frog-400 rounded px-0.5"
+            >
+              Themes
+            </button>
+            <button
+              type="button"
+              aria-label="Dismiss festival notice"
+              onClick={() => {
+                setFestivalBannerDismissed(true);
+                localStorage.setItem('frogType_dismissedFestival', activeFestival.id);
+              }}
+              className="text-stone-400 hover:text-stone-600 ml-0.5 focus:outline-none focus:ring-2 focus:ring-stone-300 rounded px-1"
+            >
+              ×
+            </button>
+          </div>
+        )}
         {pendingWordDrill ? (
             <div className="w-full max-w-xl bg-red-50 p-8 rounded-[2rem] border-4 border-red-100 shadow-2xl text-center animate-in zoom-in-95 duration-300">
                 <div className="flex flex-col items-center gap-4">
@@ -582,6 +637,7 @@ const App: React.FC = () => {
         coins={coins}
         unlockedThemes={unlockedThemes}
         onUnlockTheme={handleUnlockTheme}
+        activeFestival={activeFestival}
       />
       <StatsModal isOpen={isStatsOpen} onClose={() => setIsStatsOpen(false)} avgWpm={avgWpmVal} history={testHistory} onPractice={() => {}} totalTime={0} joinDate={joinDate} streak={streak} userName={userName} setUserName={setUserName} completedTestsCount={testHistory.length} userXP={userXP} />
       <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} currentLevel={getCurrentLevel(userXP)} completedTestsCount={testHistory.length} />
@@ -594,6 +650,7 @@ const App: React.FC = () => {
         coins={coins}
         unlockedStations={unlockedStations}
         onUnlockStation={handleUnlockStation}
+        activeFestival={activeFestival}
       />
       <WelcomeModal isOpen={isWelcomeOpen} onClose={handleCloseWelcome} />
       {levelUpModalData && (
